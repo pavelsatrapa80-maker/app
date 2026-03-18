@@ -1,0 +1,292 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Calendar, Database, RefreshCw, Settings, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+import { cs } from 'date-fns/locale';
+
+export default function AdminPage() {
+  const [stats, setStats] = useState(null);
+  const [sources, setSources] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [runningScrapers, setRunningScrapers] = useState({});
+  const [authError, setAuthError] = useState(false);
+
+  // Basic Auth credentials
+  const [credentials, setCredentials] = useState(null);
+
+  useEffect(() => {
+    // Prompt for credentials
+    const username = prompt('Admin username:');
+    const password = prompt('Admin password:');
+    
+    if (username && password) {
+      const creds = btoa(`${username}:${password}`);
+      setCredentials(creds);
+    } else {
+      setAuthError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (credentials) {
+      fetchStats();
+      fetchSources();
+    }
+  }, [credentials]);
+
+  const fetchStats = async () => {
+    try {
+      const response = await fetch('/api/admin/stats', {
+        headers: {
+          'Authorization': `Basic ${credentials}`
+        }
+      });
+      
+      if (response.status === 401) {
+        setAuthError(true);
+        return;
+      }
+      
+      const data = await response.json();
+      setStats(data);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
+
+  const fetchSources = async () => {
+    try {
+      const response = await fetch('/api/admin/sources', {
+        headers: {
+          'Authorization': `Basic ${credentials}`
+        }
+      });
+      
+      if (response.status === 401) {
+        setAuthError(true);
+        return;
+      }
+      
+      const data = await response.json();
+      setSources(data);
+    } catch (error) {
+      console.error('Error fetching sources:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const runScraper = async (sourceId) => {
+    setRunningScrapers(prev => ({ ...prev, [sourceId]: true }));
+    
+    try {
+      const response = await fetch(`/api/admin/sources/${sourceId}/run`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${credentials}`
+        }
+      });
+      
+      const data = await response.json();
+      alert(`Scraper dokončen!\nNalezeno akcí: ${data.eventsFound}`);
+      
+      // Refresh data
+      await fetchStats();
+      await fetchSources();
+    } catch (error) {
+      alert('Chyba při spuštění scraperu: ' + error.message);
+    } finally {
+      setRunningScrapers(prev => ({ ...prev, [sourceId]: false }));
+    }
+  };
+
+  if (authError) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle>Neautorizovaný přístup</CardTitle>
+            <CardDescription>Neplatné přihlašovací údaje</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={() => window.location.reload()}>
+              Zkusit znovu
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!credentials || loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-gray-600">Načítání...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white border-b shadow-sm">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center gap-3">
+            <Settings className="h-8 w-8 text-blue-600" />
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Admin Panel</h1>
+              <p className="text-sm text-gray-600">Akce Vysočina</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-8">
+        {/* Stats Cards */}
+        {stats && (
+          <div className="grid md:grid-cols-3 gap-6 mb-8">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Celkem akcí
+                </CardTitle>
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.totalEvents}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Nadcházející akce
+                </CardTitle>
+                <Clock className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.upcomingEvents}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Aktivní zdroje
+                </CardTitle>
+                <Database className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.sources}</div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Sources Table */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Zdroje dat</CardTitle>
+            <CardDescription>
+              Správa scraperů a zdrojů událostí
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {sources.map((source) => (
+                <div
+                  key={source.id}
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-semibold">{source.name}</h3>
+                      <Badge variant={source.isActive ? 'default' : 'secondary'}>
+                        {source.isActive ? 'Aktivní' : 'Neaktivní'}
+                      </Badge>
+                      <Badge variant="outline">{source.type}</Badge>
+                    </div>
+                    
+                    <div className="text-sm text-gray-600 mb-2">
+                      {source.url}
+                    </div>
+                    
+                    <div className="flex items-center gap-4 text-sm">
+                      {source.lastRunAt && (
+                        <div className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          <span>
+                            Poslední běh: {format(new Date(source.lastRunAt), 'd. M. yyyy HH:mm', { locale: cs })}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {source.lastStatus && (
+                        <div className="flex items-center gap-1">
+                          {source.lastStatus === 'ok' ? (
+                            <CheckCircle className="h-3 w-3 text-green-600" />
+                          ) : (
+                            <XCircle className="h-3 w-3 text-red-600" />
+                          )}
+                          <span className={source.lastStatus === 'ok' ? 'text-green-600' : 'text-red-600'}>
+                            {source.lastStatus === 'ok' ? 'OK' : 'Chyba'}
+                          </span>
+                        </div>
+                      )}
+                      
+                      {source.eventsFound > 0 && (
+                        <div>
+                          Nalezeno akcí: {source.eventsFound}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <Button
+                    onClick={() => runScraper(source.id)}
+                    disabled={runningScrapers[source.id]}
+                  >
+                    {runningScrapers[source.id] ? (
+                      <>
+                        <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                        Běží...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Spustit scraper
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <Card className="mt-8">
+          <CardHeader>
+            <CardTitle>Akce</CardTitle>
+          </CardHeader>
+          <CardContent className="flex gap-4">
+            <Button onClick={() => window.location.href = '/'}>
+              Zobrazit web
+            </Button>
+            <Button variant="outline" onClick={() => {
+              fetchStats();
+              fetchSources();
+            }}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Obnovit data
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

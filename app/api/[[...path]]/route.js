@@ -1,0 +1,359 @@
+import { NextResponse } from 'next/server';
+import { connectToDatabase } from '@/lib/db';
+import Event from '@/lib/models/Event';
+import ScraperSource from '@/lib/models/ScraperSource';
+import { runTicScraper } from '@/lib/scrapers/ticScraper';
+import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
+import { generateId } from '@/lib/utils/eventUtils';
+
+// Helper function to handle CORS
+function handleCORS(response) {
+  response.headers.set('Access-Control-Allow-Origin', process.env.CORS_ORIGINS || '*');
+  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  response.headers.set('Access-Control-Allow-Credentials', 'true');
+  return response;
+}
+
+// OPTIONS handler for CORS
+export async function OPTIONS() {
+  return handleCORS(new NextResponse(null, { status: 200 }));
+}
+
+// Basic Auth middleware
+function checkBasicAuth(request) {
+  const authHeader = request.headers.get('authorization');
+  
+  if (!authHeader || !authHeader.startsWith('Basic ')) {
+    return false;
+  }
+  
+  const base64Credentials = authHeader.split(' ')[1];
+  const credentials = Buffer.from(base64Credentials, 'base64').toString('utf-8');
+  const [username, password] = credentials.split(':');
+  
+  const validUsername = process.env.ADMIN_USER || 'admin';
+  const validPassword = process.env.ADMIN_PASS || 'admin123';
+  
+  return username === validUsername && password === validPassword;
+}
+
+// Route handler function
+async function handleRoute(request, { params }) {
+  const { path = [] } = params;
+  const route = `/${path.join('/')}`;
+  const method = request.method;
+
+  try {
+    await connectToDatabase();
+
+    // GET /api/events - Seznam akcí pro FullCalendar
+    if (route === '/events' && method === 'GET') {
+      const { searchParams } = new URL(request.url);
+      const from = searchParams.get('from');
+      const to = searchParams.get('to');
+      const category = searchParams.get('category');
+      const freeOnly = searchParams.get('free') === 'true';
+
+      const query = {
+        status: 'active',
+      };
+
+      if (from) {
+        query.startAt = { $gte: new Date(from) };
+      }
+      if (to) {
+        query.startAt = { ...query.startAt, $lte: new Date(to) };
+      }
+      if (category && category !== 'vše') {
+        query.category = category;
+      }
+      if (freeOnly) {
+        query.price = 0;
+      }
+
+      const events = await Event.find(query)
+        .sort({ startAt: 1 })
+        .limit(200)
+        .lean();
+
+      const formattedEvents = events.map(e => ({
+        id: e.id,
+        title: e.title,
+        start: e.startAt,
+        end: e.endAt,
+        allDay: e.isAllDay,
+        color: CATEGORY_COLORS[e.category] || CATEGORY_COLORS['ostatní'],
+        url: `/akce/${e.slug}`,
+        extendedProps: {
+          slug: e.slug,
+          venueName: e.venueName,
+          description: e.description?.substring(0, 200),
+          imageUrl: e.imageUrl,
+          ticketUrl: e.ticketUrl,
+          price: e.price,
+          category: e.category,
+        }
+      }));
+
+      return handleCORS(NextResponse.json(formattedEvents));
+    }
+
+    // GET /api/events/list - Seznam akcí pro list view
+    if (route === '/events/list' && method === 'GET') {
+      const { searchParams } = new URL(request.url);
+      const limit = parseInt(searchParams.get('limit') || '20');
+      const category = searchParams.get('category');
+      const from = searchParams.get('from');
+      const to = searchParams.get('to');
+
+      const query = { status: 'active' };
+      
+      if (category && category !== 'vše') {
+        query.category = category;
+      }
+      if (from) {
+        query.startAt = { $gte: new Date(from) };
+      }
+      if (to) {
+        query.startAt = { ...query.startAt, $lte: new Date(to) };
+      }
+
+      const events = await Event.find(query)
+        .sort({ startAt: 1 })
+        .limit(limit)
+        .lean();
+
+      return handleCORS(NextResponse.json(events));
+    }
+
+    // GET /api/events/upcoming - Nejbližších N akcí
+    if (route === '/events/upcoming' && method === 'GET') {
+      const { searchParams } = new URL(request.url);
+      const limit = parseInt(searchParams.get('limit') || '6');
+
+      const events = await Event.find({
+        status: 'active',
+        startAt: { $gte: new Date() }
+      })
+        .sort({ startAt: 1 })
+        .limit(limit)
+        .lean();
+
+      return handleCORS(NextResponse.json(events));
+    }
+
+    // GET /api/events/:slug - Detail akce
+    if (route.startsWith('/events/') && route.split('/').length === 3 && method === 'GET') {
+      const slug = route.split('/')[2];
+      
+      const event = await Event.findOne({ slug, status: 'active' }).lean();
+      
+      if (!event) {
+        return handleCORS(NextResponse.json(
+          { error: 'Event not found' },
+          { status: 404 }
+        ));
+      }
+
+      return handleCORS(NextResponse.json(event));
+    }
+
+    // GET /api/search - Fulltext search
+    if (route === '/search' && method === 'GET') {
+      const { searchParams } = new URL(request.url);
+      const q = searchParams.get('q');
+      const limit = parseInt(searchParams.get('limit') || '20');
+
+      if (!q) {
+        return handleCORS(NextResponse.json(
+          { error: 'Query parameter "q" is required' },
+          { status: 400 }
+        ));
+      }
+
+      const events = await Event.find({
+        $text: { $search: q },
+        status: 'active',
+      })
+        .sort({ score: { $meta: 'textScore' }, startAt: 1 })
+        .limit(limit)
+        .lean();
+
+      return handleCORS(NextResponse.json(events));
+    }
+
+    // GET /api/categories - Počty akcí per kategorie
+    if (route === '/categories' && method === 'GET') {
+      const categories = await Event.aggregate([
+        { $match: { status: 'active' } },
+        { $group: { _id: '$category', count: { $sum: 1 } } },
+        { $sort: { count: -1 } }
+      ]);
+
+      const result = categories.map(c => ({
+        category: c._id,
+        count: c.count
+      }));
+
+      return handleCORS(NextResponse.json(result));
+    }
+
+    // ==================== ADMIN ENDPOINTS ====================
+    
+    // GET /api/admin/stats - Statistiky
+    if (route === '/admin/stats' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      const totalEvents = await Event.countDocuments({ status: 'active' });
+      const upcomingEvents = await Event.countDocuments({
+        status: 'active',
+        startAt: { $gte: new Date() }
+      });
+      const sources = await ScraperSource.find().lean();
+
+      return handleCORS(NextResponse.json({
+        totalEvents,
+        upcomingEvents,
+        sources: sources.length,
+        sourcesData: sources,
+      }));
+    }
+
+    // GET /api/admin/sources - Seznam zdrojů
+    if (route === '/admin/sources' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      const sources = await ScraperSource.find().sort({ createdAt: -1 }).lean();
+      return handleCORS(NextResponse.json(sources));
+    }
+
+    // POST /api/admin/sources/:id/run - Spustit scraper
+    if (route.match(/^\/admin\/sources\/[^/]+\/run$/) && method === 'POST') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      const sourceId = route.split('/')[3];
+      const source = await ScraperSource.findOne({ id: sourceId }).lean();
+
+      if (!source) {
+        return handleCORS(NextResponse.json(
+          { error: 'Source not found' },
+          { status: 404 }
+        ));
+      }
+
+      try {
+        let count = 0;
+        
+        if (source.type === 'SCRAPER') {
+          count = await runTicScraper(source, 3);
+        }
+
+        await ScraperSource.updateOne(
+          { id: sourceId },
+          {
+            $set: {
+              lastRunAt: new Date(),
+              lastStatus: 'ok',
+              eventsFound: count
+            }
+          }
+        );
+
+        return handleCORS(NextResponse.json({
+          message: 'Scraper completed',
+          eventsFound: count
+        }));
+
+      } catch (error) {
+        await ScraperSource.updateOne(
+          { id: sourceId },
+          {
+            $set: {
+              lastRunAt: new Date(),
+              lastStatus: 'error'
+            }
+          }
+        );
+
+        return handleCORS(NextResponse.json(
+          { error: error.message },
+          { status: 500 }
+        ));
+      }
+    }
+
+    // POST /api/admin/init - Inicializace zdrojů (pro první spuštění)
+    if (route === '/admin/init' && method === 'POST') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      // Zkontroluj, jestli už zdroj existuje
+      const existingSource = await ScraperSource.findOne({ 
+        url: 'https://tic.muhb.cz/kalendar-akci/' 
+      });
+
+      if (existingSource) {
+        return handleCORS(NextResponse.json({
+          message: 'Source already exists',
+          source: existingSource
+        }));
+      }
+
+      // Vytvoř nový zdroj
+      const source = await ScraperSource.create({
+        id: generateId(),
+        name: 'TIC Havlíčkův Brod',
+        url: 'https://tic.muhb.cz/kalendar-akci/',
+        type: 'SCRAPER',
+        city: 'Havlíčkův Brod',
+        isActive: true,
+        config: {}
+      });
+
+      return handleCORS(NextResponse.json({
+        message: 'Source created',
+        source
+      }));
+    }
+
+    // Route not found
+    return handleCORS(NextResponse.json(
+      { error: `Route ${route} not found` },
+      { status: 404 }
+    ));
+
+  } catch (error) {
+    console.error('API Error:', error);
+    return handleCORS(NextResponse.json(
+      { error: error.message || 'Internal server error' },
+      { status: 500 }
+    ));
+  }
+}
+
+// Export all HTTP methods
+export const GET = handleRoute;
+export const POST = handleRoute;
+export const PUT = handleRoute;
+export const DELETE = handleRoute;
+export const PATCH = handleRoute;
