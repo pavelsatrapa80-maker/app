@@ -6,6 +6,7 @@ import { runTicScraper } from '@/lib/scrapers/ticScraper';
 import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
 import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
+import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -299,6 +300,8 @@ async function handleRoute(request, { params }) {
             count = await runKkvScraper(source);
           } else if (source.url.includes('dko.cz')) {
             count = await runDkoScraper(source);
+          } else if (source.url.includes('dojihlavy.cz')) {
+            count = await runDojihlavyScraper(source, 2);
           }
         }
 
@@ -423,6 +426,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'Dům kultury Otto Jihlava',
           url: 'https://www.dko.cz/program',
+          type: 'SCRAPER',
+          city: 'Jihlava',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Zkontroluj, jestli už DoJihlavy zdroj existuje
+      const existingDojihlavySource = await ScraperSource.findOne({ 
+        url: 'https://www.dojihlavy.cz/akce' 
+      });
+
+      if (!existingDojihlavySource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'DoJihlavy.cz',
+          url: 'https://www.dojihlavy.cz/akce',
           type: 'SCRAPER',
           city: 'Jihlava',
           isActive: true,
