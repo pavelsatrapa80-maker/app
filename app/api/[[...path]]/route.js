@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/db';
 import Event from '@/lib/models/Event';
 import ScraperSource from '@/lib/models/ScraperSource';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
+import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -261,7 +262,12 @@ async function handleRoute(request, { params }) {
         let count = 0;
         
         if (source.type === 'SCRAPER') {
-          count = await runTicScraper(source, 3);
+          // Rozhodnutí podle URL zdroje
+          if (source.url.includes('tic.muhb.cz')) {
+            count = await runTicScraper(source, 3);
+          } else if (source.url.includes('kudyznudy.cz')) {
+            count = await runKudyznudyScraper(source);
+          }
         }
 
         await ScraperSource.updateOne(
@@ -307,32 +313,45 @@ async function handleRoute(request, { params }) {
         }));
       }
 
-      // Zkontroluj, jestli už zdroj existuje
-      const existingSource = await ScraperSource.findOne({ 
+      // Zkontroluj, jestli už TIC zdroj existuje
+      const existingTicSource = await ScraperSource.findOne({ 
         url: 'https://tic.muhb.cz/kalendar-akci/' 
       });
 
-      if (existingSource) {
-        return handleCORS(NextResponse.json({
-          message: 'Source already exists',
-          source: existingSource
-        }));
+      if (!existingTicSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'TIC Havlíčkův Brod',
+          url: 'https://tic.muhb.cz/kalendar-akci/',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
       }
-
-      // Vytvoř nový zdroj
-      const source = await ScraperSource.create({
-        id: generateId(),
-        name: 'TIC Havlíčkův Brod',
-        url: 'https://tic.muhb.cz/kalendar-akci/',
-        type: 'SCRAPER',
-        city: 'Havlíčkův Brod',
-        isActive: true,
-        config: {}
+      
+      // Zkontroluj, jestli už KZN zdroj existuje
+      const existingKznSource = await ScraperSource.findOne({ 
+        url: 'https://www.kudyznudy.cz/kalendar-akci/kraj-vysocina/havlickobrodsko' 
       });
 
+      if (!existingKznSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'KudyZNudy.cz Havlíčkobrodsko',
+          url: 'https://www.kudyznudy.cz/kalendar-akci/kraj-vysocina/havlickobrodsko',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+
+      const allSources = await ScraperSource.find();
+
       return handleCORS(NextResponse.json({
-        message: 'Source created',
-        source
+        message: 'Sources initialized',
+        sources: allSources
       }));
     }
 
