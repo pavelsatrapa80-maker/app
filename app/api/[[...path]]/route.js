@@ -15,6 +15,7 @@ import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
 import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
 import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
+import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -323,7 +324,11 @@ async function handleRoute(request, { params }) {
           } else if (source.url.includes('bezeckyzavod.cz')) {
             count = await runBezeckyZavodScraper(source);
           } else if (source.url.includes('mdko.cz')) {
-            count = await runMdkoScraper(source);
+            if (source.url.includes('databaze-filmu')) {
+              count = await runMdkoKinoScraper(source);
+            } else {
+              count = await runMdkoScraper(source);
+            }
           } else if (source.url.includes('gmvhb.cz')) {
             count = await runGmvhbScraper(source);
           }
@@ -603,6 +608,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'GMVHB Havlíčkův Brod',
           url: 'https://gmvhb.cz/akce/',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // MDKO Kino Havlíčkův Brod zdroj
+      const existingMdkoKinoSource = await ScraperSource.findOne({ 
+        url: 'https://mdko.cz/databaze-filmu/' 
+      });
+
+      if (!existingMdkoKinoSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'MDKO Kino HB',
+          url: 'https://mdko.cz/databaze-filmu/',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
           isActive: true,
