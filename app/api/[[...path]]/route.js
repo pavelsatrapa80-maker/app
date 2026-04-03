@@ -11,6 +11,7 @@ import { runHmaScraper } from '@/lib/scrapers/hmaScraper';
 import { runJihlavaScraper } from '@/lib/scrapers/jihlavaScraper';
 import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
 import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
+import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -314,6 +315,8 @@ async function handleRoute(request, { params }) {
             count = await runHumpolecScraper(source);
           } else if (source.url.includes('svetlans.cz')) {
             count = await runSvetlaScraper(source);
+          } else if (source.url.includes('zdarns.cz')) {
+            count = await runZdarScraper(source);
           }
         }
 
@@ -525,6 +528,23 @@ async function handleRoute(request, { params }) {
           url: 'https://www.svetlans.cz/kalendar-udalosti',
           type: 'SCRAPER',
           city: 'Světlá nad Sázavou',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Ždár nad Sázavou zdroj
+      const existingZdarSource = await ScraperSource.findOne({ 
+        url: 'https://www.zdarns.cz/kultura-a-sport/dlouhodoby-kalendar-akci' 
+      });
+
+      if (!existingZdarSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Ždár nad Sázavou',
+          url: 'https://www.zdarns.cz/kultura-a-sport/dlouhodoby-kalendar-akci',
+          type: 'SCRAPER',
+          city: 'Ždár nad Sázavou',
           isActive: true,
           config: {}
         });

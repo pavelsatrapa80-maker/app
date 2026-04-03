@@ -61,66 +61,60 @@ def verify_slug_format(events):
     
     return valid_slugs, invalid_slugs
 
-def test_svetla_scraper_specifically():
-    """Test specifically the Světlá scraper to debug the 0 events issue"""
-    print("=== SVĚTLÁ SCRAPER DEBUG TEST ===")
+def test_zdar_scraper_specifically():
+    """Test specifically the Ždár scraper to debug the 0 events issue"""
+    print("=== ŽDÁR NAD SÁZAVOU SCRAPER DEBUG TEST ===")
     print(f"Testing against: {BASE_URL}")
     print()
     
-    # Get all sources first
-    sources = test_api_endpoint("/admin/sources", "GET", get_auth_headers())
-    if not sources:
-        print("   ❌ Failed to get sources")
-        return
+    # Test with specific source ID from the request
+    source_id = "684bf21b-a212-4b7f-baf8-d7ecc1ede1bc"
     
-    # Find Světlá source
-    svetla_source = None
-    for source in sources:
-        if 'svetlans.cz' in source.get('url', ''):
-            svetla_source = source
-            break
-    
-    if not svetla_source:
-        print("   ❌ Světlá source not found!")
-        return
-    
-    print(f"   ✅ Found Světlá source: {svetla_source['name']}")
-    print(f"   URL: {svetla_source['url']}")
-    print(f"   Source ID: {svetla_source['id']}")
+    print(f"   Testing Ždár scraper with ID: {source_id}")
+    print(f"   Expected URL: https://www.zdarns.cz/kultura-a-sport/dlouhodoby-kalendar-akci")
     print()
     
     # Test the scraper
-    print("   Running Světlá scraper...")
-    result = test_api_endpoint(f"/admin/sources/{svetla_source['id']}/run", "POST", get_auth_headers())
+    print("   Running Ždár scraper...")
+    result = test_api_endpoint(f"/admin/sources/{source_id}/run", "POST", get_auth_headers())
     
     if result:
         events_found = result.get('eventsFound', 0)
+        events_count = result.get('eventsCount', 0)
         print(f"   📊 Events found: {events_found}")
+        print(f"   📊 Events count: {events_count}")
         
-        if events_found == 0:
+        if events_found == 0 and events_count == 0:
             print("   🚨 PROBLEM: Scraper returned 0 events!")
             print("   This indicates an issue with the page.evaluate() selectors.")
-            print("   Expected: ~50+ events based on crawl data")
+            print("   Expected: ~40+ events based on crawl data")
+            print("   Issues to check:")
+            print("     - h2 selectors for date headers")
+            print("     - Date format regex: /\\d{1,2}\\s+\\w+,\\s+\\w+/")
+            print("     - Event extraction under each date")
+            return False
         else:
-            print(f"   ✅ SUCCESS: Found {events_found} events")
+            print(f"   ✅ SUCCESS: Found {events_found or events_count} events")
+            return True
     else:
         print("   ❌ Scraper failed to run")
+        return False
     
     print()
     
-    # Check if any Světlá events exist in database
-    print("   Checking database for Světlá events...")
+    # Check if any Ždár events exist in database
+    print("   Checking database for Ždár events...")
     events = test_api_endpoint("/events", "GET")
     if events:
-        svetla_events = [e for e in events if e.get('city') == 'Světlá nad Sázavou']
-        print(f"   📍 Světlá events in DB: {len(svetla_events)}")
+        zdar_events = [e for e in events if e.get('city') == 'Ždár nad Sázavou']
+        print(f"   📍 Ždár events in DB: {len(zdar_events)}")
         
-        if svetla_events:
-            print("   Sample Světlá events:")
-            for event in svetla_events[:3]:
+        if zdar_events:
+            print("   Sample Ždár events:")
+            for event in zdar_events[:3]:
                 print(f"     - {event.get('title', 'No title')} ({event.get('slug', 'No slug')})")
         else:
-            print("   ⚠️  No Světlá events found in database")
+            print("   ⚠️  No Ždár events found in database")
     else:
         print("   ❌ Failed to get events from database")
 
@@ -151,8 +145,8 @@ def main():
         print(f"     - {source['name']} ({source['city']}) - {source['url']}")
     print()
     
-    # Test Světlá scraper specifically
-    test_svetla_scraper_specifically()
+    # Test Ždár scraper specifically
+    test_zdar_scraper_specifically()
     
     # Test 3: Run all scrapers and collect results
     print("3. Running all scrapers...")
