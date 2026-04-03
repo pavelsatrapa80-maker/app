@@ -12,6 +12,7 @@ import { runJihlavaScraper } from '@/lib/scrapers/jihlavaScraper';
 import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
 import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
 import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
+import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -317,6 +318,8 @@ async function handleRoute(request, { params }) {
             count = await runSvetlaScraper(source);
           } else if (source.url.includes('zdarns.cz')) {
             count = await runZdarScraper(source);
+          } else if (source.url.includes('bezeckyzavod.cz')) {
+            count = await runBezeckyZavodScraper(source);
           }
         }
 
@@ -545,6 +548,23 @@ async function handleRoute(request, { params }) {
           url: 'https://www.zdarns.cz/kultura-a-sport/dlouhodoby-kalendar-akci',
           type: 'SCRAPER',
           city: 'Ždár nad Sázavou',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Běžecké závody Vysočina zdroj
+      const existingBezeckySource = await ScraperSource.findOne({ 
+        url: 'https://www.bezeckyzavod.cz/zavody/' 
+      });
+
+      if (!existingBezeckySource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Běžecké závody Vysočina',
+          url: 'https://www.bezeckyzavod.cz/zavody/',
+          type: 'SCRAPER',
+          city: 'Vysočina (různá města)',
           isActive: true,
           config: {}
         });

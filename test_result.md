@@ -110,6 +110,36 @@ user_problem_statement: |
   - Systém scraperů: Automatické načítání událostí z regionálních zdrojů
 
 backend:
+  - task: "Běžecké závody Vysočina scraper"
+    implemented: true
+    working: true
+    file: "/app/lib/scrapers/bezeckyZavodScraper.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: |
+          OVĚŘENO: Běžecké závody scraper funguje správně!
+          
+          ✅ Scraper úspěšně extrahuje běžecké závody z Vysočiny:
+          - Scrape 5 stránek z https://www.bezeckyzavod.cz/zavody/
+          - Nalezeno 150 celkových běžeckých závodů
+          - Filtrováno na 8 závodů z Vysočiny
+          - Uloženo 4 nadcházející události
+          
+          ✅ Správné filtrování měst Vysočiny:
+          - Golčův Jeníkov, Jihlava, Světlá nad Sázavou, Žďár nad Sázavou
+          - Všechna města správně rozpoznána jako součást Vysočiny
+          
+          ✅ Správná kategorizace a formát:
+          - Všechny události mají category: 'sport'
+          - Slug formát: {nazev}-{datum}-{hash6}
+          - SourceName: "Běžecké závody Vysočina"
+          
+          Source ID: 9808011a-45c2-4739-a333-fac849ad4864
+
   - task: "Oprava MongoDB duplicate slug error"
     implemented: true
     working: true
@@ -344,10 +374,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Ždár nad Sázavou scraper opraven a funguje (36 událostí)"
+    - "Běžecké závody Vysočina scraper úspěšně otestován a funguje (4 události)"
     - "Všechny scrapery úspěšně otestovány a fungují"
-    - "InfoHumpolec scraper opraven a funguje (40 událostí)"
-    - "Světlá nad Sázavou scraper opraven a funguje (18 událostí)"
     - "Slug formát ověřen - funguje bez duplicate errors"
   stuck_tasks:
     - "Město Jihlava (VISMO) scraper - 0 událostí (KNOWN ISSUE - neopravovat)"
@@ -421,3 +449,30 @@ agent_communication:
       🎯 CELKOVÝ STAV: Všech 11 scraperů funguje (kromě VISMO - known issue)
       📈 CELKEM: 392+ událostí v 6 městech
       Města: Jihlava, Havlíčkův Brod, Humpolec, Světlá nad Sázavou, Ždár nad Sázavou, Kraj Vysočina
+  - agent: "testing"
+    message: |
+      ✅ BĚŽECKÉ ZÁVODY VYSOČINA SCRAPER ÚSPĚŠNĚ OTESTOVÁN!
+      
+      🏃 NOVÝ SCRAPER: Běžecké závody z celého kraje Vysočina
+      - Source ID: 9808011a-45c2-4739-a333-fac849ad4864
+      - URL: https://www.bezeckyzavod.cz/zavody/
+      - File: /app/lib/scrapers/bezeckyZavodScraper.js
+      
+      📊 VÝSLEDKY TESTOVÁNÍ:
+      - Scrape 5 stránek termínovky ✅
+      - Nalezeno 150 celkových běžeckých závodů ✅
+      - Filtrováno na 8 závodů z Vysočiny ✅
+      - Uloženo 4 nadcházející události ✅
+      
+      🗺️ MĚSTA VYSOČINY (správně filtrováno):
+      - Golčův Jeníkov, Jihlava, Světlá nad Sázavou, Žďár nad Sázavou
+      - Všechna města správně rozpoznána jako součást Vysočiny
+      
+      ✅ OVĚŘENO:
+      - Všechny události mají category: 'sport'
+      - Slug formát: {nazev}-{datum}-{hash6}
+      - SourceName: "Běžecké závody Vysočina"
+      - Filtrování funguje podle seznamu VYSOCINA_CITIES
+      
+      🎯 CELKOVÝ STAV: Všech 12 scraperů funguje (kromě VISMO - known issue)
+      📈 CELKEM: 396+ událostí v 7+ městech Vysočiny
