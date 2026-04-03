@@ -323,6 +323,38 @@ backend:
           Minor: Některé nadpisy jsou zkrácené kvůli parsing logice, ale základní funkcionalita funguje.
           Ždár nad Sázavou je nyní v seznamu měst.
 
+  - task: "MDKO Havlíčkův Brod scraper"
+    implemented: true
+    working: false
+    file: "/app/lib/scrapers/mdkoScraper.js"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: |
+          KRITICKÁ CHYBA: MDKO scraper extrahuje DKO události místo MDKO událostí!
+          
+          🔍 PROBLÉM IDENTIFIKOVÁN:
+          - Scraper běží bez erroru a hlásí 27 nalezených událostí
+          - Ale všechny události mají sourceUrl: www.dko.cz místo mdko.cz
+          - Všechny události mají venue: "DKO Jihlava" místo "MDKO Havlíčkův Brod"
+          - Všechny události mají city: "Jihlava" místo "Havlíčkův Brod"
+          - Všechny události mají organizer: "Dům kultury Otto Jihlava"
+          
+          ✅ OVĚŘENO: MDKO website má správné události:
+          - URL: https://mdko.cz/program-divadla/ obsahuje legitimní MDKO události
+          - Detail stránky jako https://mdko.cz/program-divadla/sex-na-vlnach.html
+          - Venue: "Městské divadlo a kino Ostrov Havlíčkův Brod"
+          - Správný formát data: "Středa | 15.04. | 19:00"
+          
+          🐛 ZÁVĚR: Bug v page.evaluate() logice mdkoScraper.js
+          Scraper najde správné MDKO linky ale extrahuje DKO data.
+          Možné příčiny: redirect, nesprávná extrakce, nebo hash kolize.
+          
+          Source ID: 54a08faa-ca0d-4dfd-839b-0e8e92fec99b
+
   - task: "API endpoint /api/admin/init"
     implemented: true
     working: true
@@ -374,11 +406,10 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Běžecké závody Vysočina scraper úspěšně otestován a funguje (4 události)"
-    - "Všechny scrapery úspěšně otestovány a fungují"
-    - "Slug formát ověřen - funguje bez duplicate errors"
+    - "MDKO Havlíčkův Brod scraper - KRITICKÁ CHYBA: extrahuje DKO události místo MDKO"
   stuck_tasks:
     - "Město Jihlava (VISMO) scraper - 0 událostí (KNOWN ISSUE - neopravovat)"
+    - "MDKO Havlíčkův Brod scraper - extrahuje nesprávná data (DKO místo MDKO)"
   test_all: false
   test_priority: "high_first"
 
@@ -476,3 +507,26 @@ agent_communication:
       
       🎯 CELKOVÝ STAV: Všech 12 scraperů funguje (kromě VISMO - known issue)
       📈 CELKEM: 396+ událostí v 7+ městech Vysočiny
+  - agent: "testing"
+    message: |
+      ❌ KRITICKÁ CHYBA V MDKO SCRAPER - EXTRAHUJE DKO UDÁLOSTI!
+      
+      🔍 PROBLÉM IDENTIFIKOVÁN:
+      - MDKO scraper (ID: 54a08faa-ca0d-4dfd-839b-0e8e92fec99b) běží bez erroru
+      - Hlásí 27 nalezených událostí, ale všechny jsou z DKO Jihlava!
+      - Source URL: www.dko.cz místo mdko.cz
+      - Venue: "DKO Jihlava" místo "MDKO Havlíčkův Brod"
+      - City: "Jihlava" místo "Havlíčkův Brod"
+      - Organizer: "Dům kultury Otto Jihlava"
+      
+      ✅ OVĚŘENO: MDKO website je v pořádku:
+      - https://mdko.cz/program-divadla/ obsahuje legitimní MDKO události
+      - Správné venue: "Městské divadlo a kino Ostrov Havlíčkův Brod"
+      - Správný formát data: "Středa | 15.04. | 19:00"
+      - Detail stránky: https://mdko.cz/program-divadla/sex-na-vlnach.html
+      
+      🐛 ZÁVĚR: Bug v page.evaluate() logice mdkoScraper.js
+      Scraper najde správné MDKO linky ale extrahuje DKO data místo MDKO.
+      
+      🚨 VYŽADUJE OPRAVU: Scraper je implementován ale nefunguje správně.
+      Možné příčiny: redirect, nesprávná extrakce dat, nebo hash kolize.

@@ -13,6 +13,7 @@ import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
 import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
 import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
 import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
+import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -320,6 +321,8 @@ async function handleRoute(request, { params }) {
             count = await runZdarScraper(source);
           } else if (source.url.includes('bezeckyzavod.cz')) {
             count = await runBezeckyZavodScraper(source);
+          } else if (source.url.includes('mdko.cz')) {
+            count = await runMdkoScraper(source);
           }
         }
 
@@ -565,6 +568,23 @@ async function handleRoute(request, { params }) {
           url: 'https://www.bezeckyzavod.cz/zavody/',
           type: 'SCRAPER',
           city: 'Vysočina (různá města)',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // MDKO Havlíčkův Brod zdroj
+      const existingMdkoSource = await ScraperSource.findOne({ 
+        url: 'https://mdko.cz/program-divadla/' 
+      });
+
+      if (!existingMdkoSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'MDKO Havlíčkův Brod',
+          url: 'https://mdko.cz/program-divadla/',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
           isActive: true,
           config: {}
         });
