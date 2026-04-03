@@ -49,19 +49,25 @@ export default function HomePage() {
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('vše');
+  const [selectedCity, setSelectedCity] = useState('vše');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [cities, setCities] = useState([]);
 
   // Načíst akce
-  const fetchEvents = async (category = 'vše') => {
+  const fetchEvents = async (category = 'vše', city = 'vše') => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
       
       if (category !== 'vše') {
         params.append('category', category);
+      }
+      
+      if (city !== 'vše') {
+        params.append('city', city);
       }
       
       const response = await fetch(`/api/events?${params.toString()}`);
@@ -85,6 +91,17 @@ export default function HomePage() {
     }
   };
 
+  // Načíst města
+  const fetchCities = async () => {
+    try {
+      const response = await fetch('/api/cities');
+      const data = await response.json();
+      setCities(data);
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+    }
+  };
+
   // Vyhledávání
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;
@@ -102,9 +119,10 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    fetchEvents(selectedCategory);
+    fetchEvents(selectedCategory, selectedCity);
     fetchUpcomingEvents();
-  }, [selectedCategory]);
+    fetchCities();
+  }, [selectedCategory, selectedCity]);
 
   const handleEventClick = (clickInfo) => {
     clickInfo.jsEvent.preventDefault();
@@ -173,19 +191,36 @@ export default function HomePage() {
                     Kalendář akcí
                   </CardTitle>
                   
-                  {/* Filtr kategorií */}
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CATEGORIES.map((cat) => (
-                        <SelectItem key={cat.value} value={cat.value}>
-                          {cat.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex gap-2">
+                    {/* Filtr měst */}
+                    <Select value={selectedCity} onValueChange={setSelectedCity}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="vše">Všechna města</SelectItem>
+                        {cities.map((city) => (
+                          <SelectItem key={city.city} value={city.city}>
+                            {city.city} ({city.count})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {/* Filtr kategorií */}
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>

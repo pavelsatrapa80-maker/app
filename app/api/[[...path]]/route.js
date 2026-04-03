@@ -56,6 +56,7 @@ async function handleRoute(request, { params }) {
       const from = searchParams.get('from');
       const to = searchParams.get('to');
       const category = searchParams.get('category');
+      const city = searchParams.get('city');
       const freeOnly = searchParams.get('free') === 'true';
 
       const query = {
@@ -70,6 +71,9 @@ async function handleRoute(request, { params }) {
       }
       if (category && category !== 'vše') {
         query.category = category;
+      }
+      if (city && city !== 'vše') {
+        query.city = city;
       }
       if (freeOnly) {
         query.price = 0;
@@ -196,6 +200,22 @@ async function handleRoute(request, { params }) {
 
       const result = categories.map(c => ({
         category: c._id,
+        count: c.count
+      }));
+
+      return handleCORS(NextResponse.json(result));
+    }
+
+    // GET /api/cities - Seznam měst s počty akcí
+    if (route === '/cities' && method === 'GET') {
+      const cities = await Event.aggregate([
+        { $match: { status: 'active' } },
+        { $group: { _id: '$city', count: { $sum: 1 } } },
+        { $sort: { count: -1 } }
+      ]);
+
+      const result = cities.map(c => ({
+        city: c._id,
         count: c.count
       }));
 
