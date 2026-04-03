@@ -8,6 +8,7 @@ import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
 import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
 import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
 import { runHmaScraper } from '@/lib/scrapers/hmaScraper';
+import { runJihlavaScraper } from '@/lib/scrapers/jihlavaScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -305,6 +306,8 @@ async function handleRoute(request, { params }) {
             count = await runDojihlavyScraper(source, 2);
           } else if (source.url.includes('hma.cz')) {
             count = await runHmaScraper(source);
+          } else if (source.url.includes('jihlava.cz')) {
+            count = await runJihlavaScraper(source, 3);
           }
         }
 
@@ -463,6 +466,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'Horácká multifunkční aréna',
           url: 'https://www.hma.cz/program/',
+          type: 'SCRAPER',
+          city: 'Jihlava',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Město Jihlava zdroj
+      const existingJihlavaSource = await ScraperSource.findOne({ 
+        url: 'https://www.jihlava.cz/vismo/kalendar.asp?id_org=5967&p1=143554' 
+      });
+
+      if (!existingJihlavaSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Město Jihlava - Kalendář akcí',
+          url: 'https://www.jihlava.cz/vismo/kalendar.asp?id_org=5967&p1=143554',
           type: 'SCRAPER',
           city: 'Jihlava',
           isActive: true,
