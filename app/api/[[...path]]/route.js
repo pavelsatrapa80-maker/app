@@ -10,6 +10,7 @@ import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
 import { runHmaScraper } from '@/lib/scrapers/hmaScraper';
 import { runJihlavaScraper } from '@/lib/scrapers/jihlavaScraper';
 import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
+import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -311,6 +312,8 @@ async function handleRoute(request, { params }) {
             count = await runJihlavaScraper(source, 3);
           } else if (source.url.includes('infohumpolec.cz')) {
             count = await runHumpolecScraper(source);
+          } else if (source.url.includes('svetlans.cz')) {
+            count = await runSvetlaScraper(source);
           }
         }
 
@@ -505,6 +508,23 @@ async function handleRoute(request, { params }) {
           url: 'https://infohumpolec.cz/infocentrum/akce/',
           type: 'SCRAPER',
           city: 'Humpolec',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Světlá nad Sázavou zdroj
+      const existingSvetlaSource = await ScraperSource.findOne({ 
+        url: 'https://www.svetlans.cz/kalendar-udalosti' 
+      });
+
+      if (!existingSvetlaSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Světlá nad Sázavou',
+          url: 'https://www.svetlans.cz/kalendar-udalosti',
+          type: 'SCRAPER',
+          city: 'Světlá nad Sázavou',
           isActive: true,
           config: {}
         });

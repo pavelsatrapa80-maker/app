@@ -262,6 +262,39 @@ backend:
           Všechny události mají správný slug formát s hash suffixem.
           Humpolec je nyní v seznamu měst.
 
+  - task: "Světlá nad Sázavou scraper"
+    implemented: true
+    working: true
+    file: "/app/lib/scrapers/svetlaScraper.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "main"
+        comment: |
+          Nově přidaný scraper pro https://www.svetlans.cz/kalendar-udalosti
+          Vrací 0 událostí - problém v page.evaluate() selektorech.
+          Source ID: fbaba660-15ea-4078-bfdd-764ec86070f3
+      - working: true
+        agent: "testing"
+        comment: |
+          OPRAVENO: Problém byl v DOM selektorech v page.evaluate().
+          Původní selektory hledaly špatné elementy:
+          - Hledal 'a[href*="/kalendar-udalosti"]' ale skutečné linky jsou přímé URL události
+          - Špatně extrahoval čas a datum z kontejneru
+          - Nesprávně hledal nadpisy dnů
+          
+          Opravené selektory:
+          - Používá 'li.list__item[data-date]' pro dny
+          - 'h3.event__day' pro nadpisy dnů  
+          - 'li.event__item' pro jednotlivé události
+          - 'time.event__date' pro časy
+          
+          Scraper nyní úspěšně extrahuje 18 událostí ze Světlé nad Sázavou.
+          Všechny události mají správný slug formát s hash suffixem.
+          Světlá nad Sázavou je nyní v seznamu měst.
+
   - task: "API endpoint /api/admin/init"
     implemented: true
     working: true
@@ -315,6 +348,7 @@ test_plan:
   current_focus:
     - "Všechny scrapery úspěšně otestovány a fungují"
     - "InfoHumpolec scraper opraven a funguje (40 událostí)"
+    - "Světlá nad Sázavou scraper opraven a funguje (18 událostí)"
     - "Slug formát ověřen - funguje bez duplicate errors"
   stuck_tasks:
     - "Město Jihlava (VISMO) scraper - 0 událostí (KNOWN ISSUE - neopravovat)"
@@ -368,3 +402,22 @@ agent_communication:
       
       📊 CELKEM: 311 událostí ve 4 městech
       Města: Jihlava, Havlíčkův Brod, Humpolec, Kraj Vysočina
+  - agent: "testing"
+    message: |
+      ✅ SVĚTLÁ NAD SÁZAVOU SCRAPER ÚSPĚŠNĚ OPRAVEN!
+      
+      🔧 PROBLÉM: Scraper vracel 0 událostí kvůli špatným DOM selektorům
+      
+      🛠️ OPRAVA: Přepsána page.evaluate() logika v svetlaScraper.js:
+      - Původní selektory: 'a[href*="/kalendar-udalosti"]' (neexistující)
+      - Nové selektory: 'li.list__item[data-date]' pro dny
+      - Správná extrakce: 'h3.event__day', 'li.event__item', 'time.event__date'
+      
+      📊 VÝSLEDEK:
+      - Světlá nad Sázavou: 18 událostí ✅ OPRAVENO
+      - Všechny události mají správný slug formát
+      - Město přidáno do seznamu měst
+      
+      🎯 CELKOVÝ STAV: Všech 10 scraperů funguje (kromě VISMO - known issue)
+      📈 CELKEM: 356 událostí v 5 městech
+      Města: Jihlava, Havlíčkův Brod, Humpolec, Světlá nad Sázavou, Kraj Vysočina

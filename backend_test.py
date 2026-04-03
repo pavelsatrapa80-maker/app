@@ -61,6 +61,69 @@ def verify_slug_format(events):
     
     return valid_slugs, invalid_slugs
 
+def test_svetla_scraper_specifically():
+    """Test specifically the Světlá scraper to debug the 0 events issue"""
+    print("=== SVĚTLÁ SCRAPER DEBUG TEST ===")
+    print(f"Testing against: {BASE_URL}")
+    print()
+    
+    # Get all sources first
+    sources = test_api_endpoint("/admin/sources", "GET", get_auth_headers())
+    if not sources:
+        print("   ❌ Failed to get sources")
+        return
+    
+    # Find Světlá source
+    svetla_source = None
+    for source in sources:
+        if 'svetlans.cz' in source.get('url', ''):
+            svetla_source = source
+            break
+    
+    if not svetla_source:
+        print("   ❌ Světlá source not found!")
+        return
+    
+    print(f"   ✅ Found Světlá source: {svetla_source['name']}")
+    print(f"   URL: {svetla_source['url']}")
+    print(f"   Source ID: {svetla_source['id']}")
+    print()
+    
+    # Test the scraper
+    print("   Running Světlá scraper...")
+    result = test_api_endpoint(f"/admin/sources/{svetla_source['id']}/run", "POST", get_auth_headers())
+    
+    if result:
+        events_found = result.get('eventsFound', 0)
+        print(f"   📊 Events found: {events_found}")
+        
+        if events_found == 0:
+            print("   🚨 PROBLEM: Scraper returned 0 events!")
+            print("   This indicates an issue with the page.evaluate() selectors.")
+            print("   Expected: ~50+ events based on crawl data")
+        else:
+            print(f"   ✅ SUCCESS: Found {events_found} events")
+    else:
+        print("   ❌ Scraper failed to run")
+    
+    print()
+    
+    # Check if any Světlá events exist in database
+    print("   Checking database for Světlá events...")
+    events = test_api_endpoint("/events", "GET")
+    if events:
+        svetla_events = [e for e in events if e.get('city') == 'Světlá nad Sázavou']
+        print(f"   📍 Světlá events in DB: {len(svetla_events)}")
+        
+        if svetla_events:
+            print("   Sample Světlá events:")
+            for event in svetla_events[:3]:
+                print(f"     - {event.get('title', 'No title')} ({event.get('slug', 'No slug')})")
+        else:
+            print("   ⚠️  No Světlá events found in database")
+    else:
+        print("   ❌ Failed to get events from database")
+
 def main():
     print("=== AKCE VYSOČINA BACKEND TEST ===")
     print(f"Testing against: {BASE_URL}")
@@ -87,6 +150,9 @@ def main():
     for source in sources:
         print(f"     - {source['name']} ({source['city']}) - {source['url']}")
     print()
+    
+    # Test Světlá scraper specifically
+    test_svetla_scraper_specifically()
     
     # Test 3: Run all scrapers and collect results
     print("3. Running all scrapers...")
