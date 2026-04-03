@@ -48,7 +48,7 @@ export default function HomePage() {
   const [events, setEvents] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState('vše');
+  const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedCity, setSelectedCity] = useState('vše');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,13 +57,13 @@ export default function HomePage() {
   const [cities, setCities] = useState([]);
 
   // Načíst akce
-  const fetchEvents = async (category = 'vše', city = 'vše') => {
+  const fetchEvents = async (categories = [], city = 'vše') => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
       
-      if (category !== 'vše') {
-        params.append('category', category);
+      if (categories.length > 0) {
+        params.append('category', categories.join(','));
       }
       
       if (city !== 'vše') {
@@ -118,11 +118,22 @@ export default function HomePage() {
     }
   };
 
+  // Toggle kategorie
+  const toggleCategory = (categoryValue) => {
+    setSelectedCategories(prev => {
+      if (prev.includes(categoryValue)) {
+        return prev.filter(c => c !== categoryValue);
+      } else {
+        return [...prev, categoryValue];
+      }
+    });
+  };
+
   useEffect(() => {
-    fetchEvents(selectedCategory, selectedCity);
+    fetchEvents(selectedCategories, selectedCity);
     fetchUpcomingEvents();
     fetchCities();
-  }, [selectedCategory, selectedCity]);
+  }, [selectedCategories, selectedCity]);
 
   const handleEventClick = (clickInfo) => {
     clickInfo.jsEvent.preventDefault();
@@ -206,20 +217,46 @@ export default function HomePage() {
                         ))}
                       </SelectContent>
                     </Select>
-                    
-                    {/* Filtr kategorií */}
-                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger className="w-48">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORIES.map((cat) => (
-                          <SelectItem key={cat.value} value={cat.value}>
-                            {cat.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  </div>
+                </div>
+                
+                {/* Kategorie checkboxy */}
+                <div className="mt-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Filter className="h-4 w-4 text-gray-500" />
+                    <span className="text-sm font-medium text-gray-700">
+                      Kategorie akcí
+                      {selectedCategories.length > 0 && (
+                        <span className="ml-2 text-blue-600">
+                          ({selectedCategories.length} vybráno)
+                        </span>
+                      )}
+                    </span>
+                    {selectedCategories.length > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedCategories([])}
+                        className="ml-auto h-7"
+                      >
+                        Zrušit vše
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
+                      <button
+                        key={cat.value}
+                        onClick={() => toggleCategory(cat.value)}
+                        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                          selectedCategories.includes(cat.value)
+                            ? `${cat.color} text-white shadow-md`
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </CardHeader>
@@ -348,15 +385,25 @@ export default function HomePage() {
                     <Filter className="h-5 w-5" />
                     Kategorie
                   </CardTitle>
+                  {selectedCategories.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedCategories([])}
+                      className="mt-2"
+                    >
+                      Zrušit všechny filtry
+                    </Button>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    {CATEGORIES.map((cat) => (
+                    {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
                       <button
                         key={cat.value}
-                        onClick={() => setSelectedCategory(cat.value)}
+                        onClick={() => toggleCategory(cat.value)}
                         className={`w-full text-left px-4 py-2 rounded-lg transition-colors ${
-                          selectedCategory === cat.value
+                          selectedCategories.includes(cat.value)
                             ? 'bg-blue-100 text-blue-900 font-medium'
                             : 'hover:bg-gray-100'
                         }`}
@@ -364,6 +411,9 @@ export default function HomePage() {
                         <div className="flex items-center gap-2">
                           <div className={`w-3 h-3 rounded-full ${cat.color}`} />
                           {cat.label}
+                          {selectedCategories.includes(cat.value) && (
+                            <span className="ml-auto">✓</span>
+                          )}
                         </div>
                       </button>
                     ))}

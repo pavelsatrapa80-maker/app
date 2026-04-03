@@ -70,7 +70,13 @@ async function handleRoute(request, { params }) {
         query.startAt = { ...query.startAt, $lte: new Date(to) };
       }
       if (category && category !== 'vše') {
-        query.category = category;
+        // Podpora pro více kategorií oddělených čárkou
+        const categories = category.split(',').map(c => c.trim());
+        if (categories.length > 1) {
+          query.category = { $in: categories };
+        } else {
+          query.category = categories[0];
+        }
       }
       if (city && city !== 'vše') {
         query.city = city;
