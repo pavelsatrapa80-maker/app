@@ -14,6 +14,7 @@ import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
 import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
 import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
 import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
+import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -323,6 +324,8 @@ async function handleRoute(request, { params }) {
             count = await runBezeckyZavodScraper(source);
           } else if (source.url.includes('mdko.cz')) {
             count = await runMdkoScraper(source);
+          } else if (source.url.includes('gmvhb.cz')) {
+            count = await runGmvhbScraper(source);
           }
         }
 
@@ -583,6 +586,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'MDKO Havlíčkův Brod',
           url: 'https://mdko.cz/program-divadla/',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // GMVHB Havlíčkův Brod zdroj
+      const existingGmvhbSource = await ScraperSource.findOne({ 
+        url: 'https://gmvhb.cz/akce/' 
+      });
+
+      if (!existingGmvhbSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'GMVHB Havlíčkův Brod',
+          url: 'https://gmvhb.cz/akce/',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
           isActive: true,
