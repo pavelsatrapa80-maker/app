@@ -9,6 +9,7 @@ import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
 import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
 import { runHmaScraper } from '@/lib/scrapers/hmaScraper';
 import { runJihlavaScraper } from '@/lib/scrapers/jihlavaScraper';
+import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -308,6 +309,8 @@ async function handleRoute(request, { params }) {
             count = await runHmaScraper(source);
           } else if (source.url.includes('jihlava.cz')) {
             count = await runJihlavaScraper(source, 3);
+          } else if (source.url.includes('infohumpolec.cz')) {
+            count = await runHumpolecScraper(source);
           }
         }
 
@@ -485,6 +488,23 @@ async function handleRoute(request, { params }) {
           url: 'https://www.jihlava.cz/vismo/kalendar.asp?id_org=5967&p1=143554',
           type: 'SCRAPER',
           city: 'Jihlava',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // InfoHumpolec zdroj
+      const existingHumpolecSource = await ScraperSource.findOne({ 
+        url: 'https://infohumpolec.cz/infocentrum/akce/' 
+      });
+
+      if (!existingHumpolecSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Info Humpolec',
+          url: 'https://infohumpolec.cz/infocentrum/akce/',
+          type: 'SCRAPER',
+          city: 'Humpolec',
           isActive: true,
           config: {}
         });
