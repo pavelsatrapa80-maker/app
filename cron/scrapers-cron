@@ -1,0 +1,5 @@
+# Akce Vysočina - Automatické stahování akcí
+# Spouští se každý den ve 2:00 ráno
+
+# Spusť všechny scrapery jednou denně ve 2:00
+0 2 * * * cd /app && /usr/bin/node scripts/run-scrapers.js >> /var/log/scrapers.log 2>&1
