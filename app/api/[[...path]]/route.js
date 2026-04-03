@@ -4,6 +4,7 @@ import Event from '@/lib/models/Event';
 import ScraperSource from '@/lib/models/ScraperSource';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
 import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
+import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -267,6 +268,8 @@ async function handleRoute(request, { params }) {
             count = await runTicScraper(source, 3);
           } else if (source.url.includes('kudyznudy.cz')) {
             count = await runKudyznudyScraper(source);
+          } else if (source.url.includes('kkvysociny.cz')) {
+            count = await runKkvScraper(source);
           }
         }
 
@@ -340,6 +343,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'KudyZNudy.cz Havlíčkobrodsko',
           url: 'https://www.kudyznudy.cz/kalendar-akci/kraj-vysocina/havlickobrodsko',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Zkontroluj, jestli už KKV zdroj existuje
+      const existingKkvSource = await ScraperSource.findOne({ 
+        url: 'https://www.kkvysociny.cz/kalendar-akci' 
+      });
+
+      if (!existingKkvSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Krajská knihovna Vysočiny',
+          url: 'https://www.kkvysociny.cz/kalendar-akci',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
           isActive: true,
