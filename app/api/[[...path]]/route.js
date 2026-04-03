@@ -5,6 +5,7 @@ import ScraperSource from '@/lib/models/ScraperSource';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
 import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
+import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -270,6 +271,8 @@ async function handleRoute(request, { params }) {
             count = await runKudyznudyScraper(source);
           } else if (source.url.includes('kkvysociny.cz')) {
             count = await runKkvScraper(source);
+          } else if (source.url.includes('dko.cz')) {
+            count = await runDkoScraper(source);
           }
         }
 
@@ -379,6 +382,23 @@ async function handleRoute(request, { params }) {
           url: 'https://www.kudyznudy.cz/kalendar-akci?mesto=586846',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // Zkontroluj, jestli už DKO zdroj existuje
+      const existingDkoSource = await ScraperSource.findOne({ 
+        url: 'https://www.dko.cz/program' 
+      });
+
+      if (!existingDkoSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Dům kultury Otto Jihlava',
+          url: 'https://www.dko.cz/program',
+          type: 'SCRAPER',
+          city: 'Jihlava',
           isActive: true,
           config: {}
         });

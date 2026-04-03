@@ -25,6 +25,8 @@ const CATEGORIES = [
   { value: 'vzdělání', label: 'Vzdělání', color: 'bg-yellow-500' },
   { value: 'pro-deti', label: 'Pro děti', color: 'bg-pink-500' },
   { value: 'gastro', label: 'Gastro', color: 'bg-gray-600' },
+  { value: 'plesy', label: 'Plesy', color: 'bg-red-500' },
+  { value: 'zabava', label: 'Zábava', color: 'bg-amber-500' },
   { value: 'ostatní', label: 'Ostatní', color: 'bg-gray-500' },
 ];
 
@@ -37,6 +39,8 @@ const CATEGORY_COLORS = {
   'pro-deti': '#D4537E',
   'komunita': '#639922',
   'gastro': '#888780',
+  'plesy': '#E63946',
+  'zabava': '#F77F00',
   'ostatní': '#5F5E5A',
 };
 
