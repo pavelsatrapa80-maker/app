@@ -81,9 +81,20 @@ export default function HomePage() {
   };
 
   // Načíst nadcházející akce
-  const fetchUpcomingEvents = async () => {
+  const fetchUpcomingEvents = async (categories = [], city = 'vše') => {
     try {
-      const response = await fetch('/api/events/upcoming?limit=6');
+      const params = new URLSearchParams();
+      params.append('limit', '6');
+      
+      if (categories.length > 0) {
+        params.append('category', categories.join(','));
+      }
+      
+      if (city !== 'vše') {
+        params.append('city', city);
+      }
+      
+      const response = await fetch(`/api/events/upcoming?${params.toString()}`);
       const data = await response.json();
       setUpcomingEvents(data);
     } catch (error) {
@@ -131,7 +142,7 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchEvents(selectedCategories, selectedCity);
-    fetchUpcomingEvents();
+    fetchUpcomingEvents(selectedCategories, selectedCity);
     fetchCities();
   }, [selectedCategories, selectedCity]);
 
