@@ -366,6 +366,23 @@ async function handleRoute(request, { params }) {
           config: {}
         });
       }
+      
+      // Zkontroluj, jestli už KZN město zdroj existuje
+      const existingKznCitySource = await ScraperSource.findOne({ 
+        url: 'https://www.kudyznudy.cz/kalendar-akci?mesto=586846' 
+      });
+
+      if (!existingKznCitySource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'KudyZNudy.cz Havlíčkův Brod město',
+          url: 'https://www.kudyznudy.cz/kalendar-akci?mesto=586846',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
 
       const allSources = await ScraperSource.find();
 
