@@ -7,6 +7,7 @@ import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
 import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
 import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
+import { runHmaScraper } from '@/lib/scrapers/hmaScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -302,6 +303,8 @@ async function handleRoute(request, { params }) {
             count = await runDkoScraper(source);
           } else if (source.url.includes('dojihlavy.cz')) {
             count = await runDojihlavyScraper(source, 2);
+          } else if (source.url.includes('hma.cz')) {
+            count = await runHmaScraper(source);
           }
         }
 
@@ -443,6 +446,23 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'DoJihlavy.cz',
           url: 'https://www.dojihlavy.cz/akce',
+          type: 'SCRAPER',
+          city: 'Jihlava',
+          isActive: true,
+          config: {}
+        });
+      }
+
+      // Zkontroluj HMA zdroj
+      const existingHmaSource = await ScraperSource.findOne({ 
+        url: 'https://www.hma.cz/program/' 
+      });
+
+      if (!existingHmaSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Horácká multifunkční aréna',
+          url: 'https://www.hma.cz/program/',
           type: 'SCRAPER',
           city: 'Jihlava',
           isActive: true,
