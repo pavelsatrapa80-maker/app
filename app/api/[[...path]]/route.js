@@ -68,7 +68,7 @@ async function handleRoute(request, { params }) {
       const from = searchParams.get('from');
       const to = searchParams.get('to');
       const category = searchParams.get('category');
-      const city = searchParams.get('city');
+      const cities = searchParams.get('cities'); // Multi-select měst
       const freeOnly = searchParams.get('free') === 'true';
       const search = searchParams.get('search');
 
@@ -91,8 +91,10 @@ async function handleRoute(request, { params }) {
           query.category = categories[0];
         }
       }
-      if (city && city !== 'vše') {
-        query.city = city;
+      if (cities && cities.trim()) {
+        // Podpora pro více měst oddělených čárkou
+        const cityList = cities.split(',').map(c => c.trim());
+        query.city = { $in: cityList };
       }
       if (freeOnly) {
         query.price = 0;
@@ -169,7 +171,7 @@ async function handleRoute(request, { params }) {
       const { searchParams } = new URL(request.url);
       const limit = parseInt(searchParams.get('limit') || '6');
       const category = searchParams.get('category');
-      const city = searchParams.get('city');
+      const cities = searchParams.get('cities'); // Multi-select měst
       const search = searchParams.get('search');
 
       const query = {
@@ -187,8 +189,10 @@ async function handleRoute(request, { params }) {
         }
       }
       
-      if (city && city !== 'vše') {
-        query.city = city;
+      if (cities && cities.trim()) {
+        // Podpora pro více měst oddělených čárkou
+        const cityList = cities.split(',').map(c => c.trim());
+        query.city = { $in: cityList };
       }
       
       // Live search

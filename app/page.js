@@ -14,7 +14,6 @@ import FloatingFilterButton from '@/components/FloatingFilterButton';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -52,7 +51,7 @@ export default function HomePage() {
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState([]);
-  const [selectedCity, setSelectedCity] = useState('vše');
+  const [selectedCities, setSelectedCities] = useState([]); // Multi-select města
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -61,7 +60,7 @@ export default function HomePage() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Načíst akce
-  const fetchEvents = async (categories = [], city = 'vše', searchQuery = '') => {
+  const fetchEvents = async (categories = [], cities = [], searchQuery = '') => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -70,8 +69,8 @@ export default function HomePage() {
         params.append('category', categories.join(','));
       }
       
-      if (city !== 'vše') {
-        params.append('city', city);
+      if (cities.length > 0) {
+        params.append('cities', cities.join(','));
       }
       
       if (searchQuery.trim()) {
@@ -89,7 +88,7 @@ export default function HomePage() {
   };
 
   // Načíst nadcházející akce
-  const fetchUpcomingEvents = async (categories = [], city = 'vše', searchQuery = '') => {
+  const fetchUpcomingEvents = async (categories = [], cities = [], searchQuery = '') => {
     try {
       const params = new URLSearchParams();
       params.append('limit', '6');
@@ -98,8 +97,8 @@ export default function HomePage() {
         params.append('category', categories.join(','));
       }
       
-      if (city !== 'vše') {
-        params.append('city', city);
+      if (cities.length > 0) {
+        params.append('cities', cities.join(','));
       }
       
       if (searchQuery.trim()) {
@@ -152,16 +151,27 @@ export default function HomePage() {
     });
   };
 
+  // Toggle město
+  const toggleCity = (cityValue) => {
+    setSelectedCities(prev => {
+      if (prev.includes(cityValue)) {
+        return prev.filter(c => c !== cityValue);
+      } else {
+        return [...prev, cityValue];
+      }
+    });
+  };
+
   // Debounced search - hledá při psaní s 300ms zpožděním
   useEffect(() => {
     const delaySearch = setTimeout(() => {
       if (searchQuery.trim()) {
-        fetchEvents(selectedCategories, selectedCity, searchQuery);
-        fetchUpcomingEvents(selectedCategories, selectedCity, searchQuery);
+        fetchEvents(selectedCategories, selectedCities, searchQuery);
+        fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
       } else {
         // Pokud je search prázdný, načti normální data
-        fetchEvents(selectedCategories, selectedCity);
-        fetchUpcomingEvents(selectedCategories, selectedCity);
+        fetchEvents(selectedCategories, selectedCities);
+        fetchUpcomingEvents(selectedCategories, selectedCities);
       }
     }, 300);
 
@@ -169,13 +179,13 @@ export default function HomePage() {
   }, [searchQuery]);
 
   useEffect(() => {
-    fetchEvents(selectedCategories, selectedCity, searchQuery);
-    fetchUpcomingEvents(selectedCategories, selectedCity, searchQuery);
+    fetchEvents(selectedCategories, selectedCities, searchQuery);
+    fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
     fetchCities();
     
     // Track page view on mount
     trackPageView('/');
-  }, [selectedCategories, selectedCity]);
+  }, [selectedCategories, selectedCities]);
 
   const handleEventClick = (clickInfo) => {
     clickInfo.jsEvent.preventDefault();
@@ -252,21 +262,53 @@ export default function HomePage() {
                     </CardTitle>
                   </div>
                   
-                  {/* Filtr měst - Full width on mobile */}
+                  {/* Filtr měst - Multi-select čipy */}
                   <div className="w-full">
-                    <Select value={selectedCity} onValueChange={setSelectedCity}>
-                      <SelectTrigger className="w-full h-10">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="vše">Všechna města</SelectItem>
-                        {cities.map((city) => (
-                          <SelectItem key={city.city} value={city.city}>
-                            {city.city} ({city.count})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2 mb-3">
+                      <MapPin className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm font-medium text-gray-700">
+                        Města
+                        {selectedCities.length > 0 && (
+                          <span className="ml-2 text-blue-600">
+                            ({selectedCities.length})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {/* Speciální čip "Všechna města" */}
+                      <Badge
+                        onClick={() => setSelectedCities([])}
+                        className={`cursor-pointer px-3 py-2 text-xs md:text-sm transition-all ${
+                          selectedCities.length === 0
+                            ? 'bg-primary text-primary-foreground shadow-md'
+                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        Všechna města
+                      </Badge>
+                      
+                      {/* Čipy pro jednotlivá města - seřazené abecedně */}
+                      {cities
+                        .sort((a, b) => a.city.localeCompare(b.city, 'cs'))
+                        .map((city) => {
+                          const isSelected = selectedCities.includes(city.city);
+                          return (
+                            <Badge
+                              key={city.city}
+                              onClick={() => toggleCity(city.city)}
+                              className={`cursor-pointer px-3 py-2 text-xs md:text-sm transition-all ${
+                                isSelected
+                                  ? 'bg-primary text-primary-foreground shadow-md'
+                                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                              }`}
+                            >
+                              {city.city} ({city.count})
+                              {isSelected && ' ✕'}
+                            </Badge>
+                          );
+                        })}
+                    </div>
                   </div>
                 </div>
                 
@@ -456,7 +498,7 @@ export default function HomePage() {
           // Scroll to filters
           document.querySelector('[data-filters]')?.scrollIntoView({ behavior: 'smooth' });
         }}
-        filtersActive={selectedCategories.length > 0 || selectedCity !== 'vše'}
+        filtersActive={selectedCategories.length > 0 || selectedCities.length > 0}
       />
 
       {/* Footer */}
