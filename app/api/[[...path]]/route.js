@@ -70,6 +70,7 @@ async function handleRoute(request, { params }) {
       const category = searchParams.get('category');
       const city = searchParams.get('city');
       const freeOnly = searchParams.get('free') === 'true';
+      const search = searchParams.get('search');
 
       const query = {
         status: 'active',
@@ -95,6 +96,17 @@ async function handleRoute(request, { params }) {
       }
       if (freeOnly) {
         query.price = 0;
+      }
+      
+      // Live search v názvu, místě konání a popisu
+      if (search && search.trim()) {
+        const searchRegex = new RegExp(search.trim(), 'i');
+        query.$or = [
+          { title: searchRegex },
+          { venueName: searchRegex },
+          { description: searchRegex },
+          { organizerName: searchRegex },
+        ];
       }
 
       const events = await Event.find(query)
@@ -156,11 +168,41 @@ async function handleRoute(request, { params }) {
     if (route === '/events/upcoming' && method === 'GET') {
       const { searchParams } = new URL(request.url);
       const limit = parseInt(searchParams.get('limit') || '6');
+      const category = searchParams.get('category');
+      const city = searchParams.get('city');
+      const search = searchParams.get('search');
 
-      const events = await Event.find({
+      const query = {
         status: 'active',
         startAt: { $gte: new Date() }
-      })
+      };
+      
+      // Filtry
+      if (category && category !== 'vše') {
+        const categories = category.split(',').map(c => c.trim());
+        if (categories.length > 1) {
+          query.category = { $in: categories };
+        } else {
+          query.category = categories[0];
+        }
+      }
+      
+      if (city && city !== 'vše') {
+        query.city = city;
+      }
+      
+      // Live search
+      if (search && search.trim()) {
+        const searchRegex = new RegExp(search.trim(), 'i');
+        query.$or = [
+          { title: searchRegex },
+          { venueName: searchRegex },
+          { description: searchRegex },
+          { organizerName: searchRegex },
+        ];
+      }
+
+      const events = await Event.find(query)
         .sort({ startAt: 1 })
         .limit(limit)
         .lean();

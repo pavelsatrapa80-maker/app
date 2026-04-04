@@ -9,6 +9,8 @@ import csLocale from '@fullcalendar/core/locales/cs';
 import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
+import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
+import FloatingFilterButton from '@/components/FloatingFilterButton';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,9 +58,10 @@ export default function HomePage() {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [cities, setCities] = useState([]);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Načíst akce
-  const fetchEvents = async (categories = [], city = 'vše') => {
+  const fetchEvents = async (categories = [], city = 'vše', searchQuery = '') => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -69,6 +72,10 @@ export default function HomePage() {
       
       if (city !== 'vše') {
         params.append('city', city);
+      }
+      
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
       }
       
       const response = await fetch(`/api/events?${params.toString()}`);
@@ -82,7 +89,7 @@ export default function HomePage() {
   };
 
   // Načíst nadcházející akce
-  const fetchUpcomingEvents = async (categories = [], city = 'vše') => {
+  const fetchUpcomingEvents = async (categories = [], city = 'vše', searchQuery = '') => {
     try {
       const params = new URLSearchParams();
       params.append('limit', '6');
@@ -93,6 +100,10 @@ export default function HomePage() {
       
       if (city !== 'vše') {
         params.append('city', city);
+      }
+      
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
       }
       
       const response = await fetch(`/api/events/upcoming?${params.toString()}`);
@@ -141,9 +152,25 @@ export default function HomePage() {
     });
   };
 
+  // Debounced search - hledá při psaní s 300ms zpožděním
   useEffect(() => {
-    fetchEvents(selectedCategories, selectedCity);
-    fetchUpcomingEvents(selectedCategories, selectedCity);
+    const delaySearch = setTimeout(() => {
+      if (searchQuery.trim()) {
+        fetchEvents(selectedCategories, selectedCity, searchQuery);
+        fetchUpcomingEvents(selectedCategories, selectedCity, searchQuery);
+      } else {
+        // Pokud je search prázdný, načti normální data
+        fetchEvents(selectedCategories, selectedCity);
+        fetchUpcomingEvents(selectedCategories, selectedCity);
+      }
+    }, 300);
+
+    return () => clearTimeout(delaySearch);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    fetchEvents(selectedCategories, selectedCity, searchQuery);
+    fetchUpcomingEvents(selectedCategories, selectedCity, searchQuery);
     fetchCities();
     
     // Track page view on mount
@@ -173,15 +200,20 @@ export default function HomePage() {
             {/* Vyhledávání - Full width on mobile */}
             <div className="flex gap-2 w-full md:w-96">
               <Input
-                placeholder="Hledat akce..."
+                placeholder="Hledat akci, místo nebo interpret..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 className="flex-1 h-10"
               />
-              <Button onClick={handleSearch} disabled={isSearching} className="h-10 px-3">
-                <Search className="h-4 w-4" />
-              </Button>
+              {searchQuery && (
+                <Button 
+                  onClick={() => setSearchQuery('')} 
+                  variant="ghost"
+                  className="h-10 px-3"
+                >
+                  ✕
+                </Button>
+              )}
             </div>
           </div>
         </div>
@@ -280,9 +312,7 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="p-2 md:p-6">
                 {loading ? (
-                  <div className="h-64 md:h-96 flex items-center justify-center">
-                    <div className="text-gray-500 text-sm">Načítání akcí...</div>
-                  </div>
+                  <CalendarSkeleton />
                 ) : (
                   <FullCalendar
                     plugins={[dayGridPlugin, timeGridPlugin, listPlugin]}
@@ -318,9 +348,21 @@ export default function HomePage() {
               </CardHeader>
               <CardContent className="p-3 md:p-6">
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-                  {upcomingEvents.map((event) => (
-                    <EventCard key={event.id} event={event} />
-                  ))}
+                  {upcomingEvents.length === 0 && loading ? (
+                    <>
+                      {[...Array(6)].map((_, i) => (
+                        <EventCardSkeleton key={i} />
+                      ))}
+                    </>
+                  ) : upcomingEvents.length === 0 ? (
+                    <div className="col-span-2 text-center py-8 text-gray-500">
+                      Žádné nadcházející akce
+                    </div>
+                  ) : (
+                    upcomingEvents.map((event) => (
+                      <EventCard key={event.id} event={event} />
+                    ))
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -407,6 +449,15 @@ export default function HomePage() {
           )}
         </div>
       </div>
+
+      {/* FAB - Floating Action Button */}
+      <FloatingFilterButton 
+        onClick={() => {
+          // Scroll to filters
+          document.querySelector('[data-filters]')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        filtersActive={selectedCategories.length > 0 || selectedCity !== 'vše'}
+      />
 
       {/* Footer */}
       <footer className="bg-gray-900 text-white mt-8 md:mt-16 py-6 md:py-8">
