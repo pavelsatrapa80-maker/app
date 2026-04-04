@@ -10,7 +10,6 @@ import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
 import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
-import FloatingFilterButton from '@/components/FloatingFilterButton';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -491,15 +490,6 @@ export default function HomePage() {
           )}
         </div>
       </div>
-
-      {/* FAB - Floating Action Button */}
-      <FloatingFilterButton 
-        onClick={() => {
-          // Scroll to filters
-          document.querySelector('[data-filters]')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-        filtersActive={selectedCategories.length > 0 || selectedCities.length > 0}
-      />
 
       {/* Footer */}
       <footer className="bg-gray-900 text-white mt-8 md:mt-16 py-6 md:py-8">
