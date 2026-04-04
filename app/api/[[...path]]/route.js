@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import Event from '@/lib/models/Event';
 import ScraperSource from '@/lib/models/ScraperSource';
+import Analytics from '@/lib/models/Analytics';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
 import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
@@ -658,6 +659,152 @@ async function handleRoute(request, { params }) {
         message: 'Sources initialized',
         sources: allSources
       }));
+    }
+    
+    // Analytics endpoints
+    if (route === '/admin/analytics' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' }
+        });
+      }
+      
+      await connectToDatabase();
+      
+      const now = new Date();
+      const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
+      // Celkový počet záznamů
+      const totalPageViews = await Analytics.countDocuments({ type: 'page_view' });
+      const totalEventViews = await Analytics.countDocuments({ type: 'event_view' });
+      const totalSearches = await Analytics.countDocuments({ type: 'search' });
+      
+      // Dnes
+      const todayPageViews = await Analytics.countDocuments({ 
+        type: 'page_view',
+        timestamp: { $gte: today }
+      });
+      
+      // Posledních 7 dní
+      const last7DaysViews = await Analytics.countDocuments({
+        type: 'page_view',
+        timestamp: { $gte: last7Days }
+      });
+      
+      // Posledních 30 dní
+      const last30DaysViews = await Analytics.countDocuments({
+        type: 'page_view',
+        timestamp: { $gte: last30Days }
+      });
+      
+      // Top události (nejvíce zobrazené)
+      const topEvents = await Analytics.aggregate([
+        { $match: { type: 'event_view', eventSlug: { $exists: true } } },
+        { $group: { _id: '$eventSlug', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
+      // Získej názvy top událostí
+      const topEventsWithNames = await Promise.all(
+        topEvents.map(async (item) => {
+          const event = await Event.findOne({ slug: item._id });
+          return {
+            slug: item._id,
+            title: event?.title || item._id,
+            views: item.count
+          };
+        })
+      );
+      
+      // Nejčastější vyhledávání
+      const topSearches = await Analytics.aggregate([
+        { $match: { type: 'search', searchQuery: { $exists: true, $ne: '' } } },
+        { $group: { _id: '$searchQuery', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
+      // Populární filtry (města)
+      const topCities = await Analytics.aggregate([
+        { $match: { type: 'filter_use', filterType: 'city' } },
+        { $group: { _id: '$filterValue', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
+      // Populární kategorie
+      const topCategories = await Analytics.aggregate([
+        { $match: { type: 'filter_use', filterType: 'category' } },
+        { $group: { _id: '$filterValue', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
+      // Denní statistiky za posledních 30 dní
+      const dailyStats = await Analytics.aggregate([
+        { $match: { timestamp: { $gte: last30Days } } },
+        {
+          $group: {
+            _id: {
+              date: { $dateToString: { format: '%Y-%m-%d', date: '$timestamp' } },
+              type: '$type'
+            },
+            count: { $sum: 1 }
+          }
+        },
+        { $sort: { '_id.date': 1 } }
+      ]);
+      
+      return handleCORS(NextResponse.json({
+        summary: {
+          total: {
+            pageViews: totalPageViews,
+            eventViews: totalEventViews,
+            searches: totalSearches
+          },
+          today: {
+            pageViews: todayPageViews
+          },
+          last7Days: {
+            pageViews: last7DaysViews
+          },
+          last30Days: {
+            pageViews: last30DaysViews
+          }
+        },
+        topEvents: topEventsWithNames,
+        topSearches: topSearches.map(s => ({ query: s._id, count: s.count })),
+        topCities: topCities.map(c => ({ city: c._id, count: c.count })),
+        topCategories: topCategories.map(c => ({ category: c._id, count: c.count })),
+        dailyStats
+      }));
+    }
+    
+    // Track event
+    if (route === '/track' && method === 'POST') {
+      await connectToDatabase();
+      
+      const body = await request.json();
+      const { type, path, eventSlug, searchQuery, filterType, filterValue } = body;
+      
+      // Vytvoř analytics záznam
+      await Analytics.create({
+        id: generateId(),
+        type,
+        path,
+        eventSlug,
+        searchQuery,
+        filterType,
+        filterValue,
+        userAgent: request.headers.get('user-agent'),
+        timestamp: new Date()
+      });
+      
+      return handleCORS(NextResponse.json({ success: true }));
     }
 
     // Route not found

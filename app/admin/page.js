@@ -11,6 +11,7 @@ import { cs } from 'date-fns/locale';
 export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [sources, setSources] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [runningScrapers, setRunningScrapers] = useState({});
   const [authError, setAuthError] = useState(false);
@@ -35,8 +36,29 @@ export default function AdminPage() {
     if (credentials) {
       fetchStats();
       fetchSources();
+      fetchAnalytics();
     }
   }, [credentials]);
+
+  const fetchAnalytics = async () => {
+    try {
+      const response = await fetch('/api/admin/analytics', {
+        headers: {
+          'Authorization': `Basic ${credentials}`
+        }
+      });
+      
+      if (response.status === 401) {
+        setAuthError(true);
+        return;
+      }
+      
+      const data = await response.json();
+      setAnalytics(data);
+    } catch (error) {
+      console.error('Error fetching analytics:', error);
+    }
+  };
 
   const fetchStats = async () => {
     try {
@@ -184,6 +206,127 @@ export default function AdminPage() {
                 <div className="text-2xl font-bold">{stats.sources}</div>
               </CardContent>
             </Card>
+          </div>
+        )}
+
+        {/* Analytics Section */}
+        {analytics && analytics.summary && (
+          <div className="mb-8 space-y-6">
+            <h2 className="text-2xl font-bold">📊 Analytika návštěvnosti</h2>
+            
+            {/* Summary Cards */}
+            <div className="grid md:grid-cols-4 gap-4">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Zobrazení dnes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-blue-600">
+                    {analytics.summary?.today?.pageViews || 0}
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Posledních 7 dní</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-green-600">
+                    {analytics.summary?.last7Days?.pageViews || 0}
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Posledních 30 dní</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-purple-600">
+                    {analytics.summary?.last30Days?.pageViews || 0}
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Celkem</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {analytics.summary?.total?.pageViews || 0}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    + {analytics.summary?.total?.eventViews || 0} zobrazení akcí
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Top Events */}
+            {analytics.topEvents && analytics.topEvents.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>🔥 Nejpopulárnější akce</CardTitle>
+                  <CardDescription>Top 10 nejčastěji zobrazovaných akcí</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {analytics.topEvents.map((event, idx) => (
+                      <div key={event.slug} className="flex items-center justify-between py-2 border-b last:border-0">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          <span className="text-sm font-bold text-gray-400 w-6">{idx + 1}.</span>
+                          <span className="text-sm truncate">{event.title}</span>
+                        </div>
+                        <Badge variant="secondary">{event.views} zobrazení</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
+            {/* Top Searches & Filters */}
+            <div className="grid md:grid-cols-2 gap-6">
+              {/* Top Searches */}
+              {analytics.topSearches && analytics.topSearches.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>🔍 Nejčastější vyhledávání</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {analytics.topSearches.slice(0, 5).map((search, idx) => (
+                        <div key={idx} className="flex items-center justify-between py-1">
+                          <span className="text-sm truncate">{search.query}</span>
+                          <Badge variant="outline" className="ml-2">{search.count}x</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {/* Top Cities */}
+              {analytics.topCities && analytics.topCities.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>🏙️ Populární města</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {analytics.topCities.slice(0, 5).map((city, idx) => (
+                        <div key={idx} className="flex items-center justify-between py-1">
+                          <span className="text-sm">{city.city}</span>
+                          <Badge variant="outline" className="ml-2">{city.count}x</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </div>
         )}
 
