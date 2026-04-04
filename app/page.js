@@ -153,28 +153,29 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      {/* Header */}
+      {/* Header - Mobile First */}
       <header className="bg-white border-b sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Calendar className="h-8 w-8 text-blue-600" />
+        <div className="px-3 py-3 md:px-4 md:py-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            {/* Logo */}
+            <div className="flex items-center gap-2 md:gap-3">
+              <Calendar className="h-6 w-6 md:h-8 md:w-8 text-blue-600 flex-shrink-0" />
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Akce Vysočina</h1>
-                <p className="text-sm text-gray-600">Co se děje?</p>
+                <h1 className="text-lg md:text-2xl font-bold text-gray-900">Akce Vysočina</h1>
+                <p className="text-xs md:text-sm text-gray-600">Co se děje?</p>
               </div>
             </div>
             
-            {/* Vyhledávání */}
-            <div className="flex gap-2 w-96">
+            {/* Vyhledávání - Full width on mobile */}
+            <div className="flex gap-2 w-full md:w-96">
               <Input
                 placeholder="Hledat akce..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="flex-1"
+                className="flex-1 h-10"
               />
-              <Button onClick={handleSearch} disabled={isSearching}>
+              <Button onClick={handleSearch} disabled={isSearching} className="h-10 px-3">
                 <Search className="h-4 w-4" />
               </Button>
             </div>
@@ -182,7 +183,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="px-3 py-4 md:px-4 md:py-8 max-w-7xl mx-auto">
         {/* Výsledky vyhledávání */}
         {searchResults.length > 0 && (
           <Card className="mb-8">
@@ -202,21 +203,23 @@ export default function HomePage() {
           </Card>
         )}
 
-        <div className="grid lg:grid-cols-4 gap-8">
+        <div className="space-y-4">
           {/* Hlavní obsah - Kalendář */}
-          <div className="lg:col-span-3">
+          <div>
             <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5" />
-                    Kalendář akcí
-                  </CardTitle>
+              <CardHeader className="pb-3">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                      <Calendar className="h-4 w-4 md:h-5 md:w-5" />
+                      Kalendář akcí
+                    </CardTitle>
+                  </div>
                   
-                  <div className="flex gap-2">
-                    {/* Filtr měst */}
+                  {/* Filtr měst - Full width on mobile */}
+                  <div className="w-full">
                     <Select value={selectedCity} onValueChange={setSelectedCity}>
-                      <SelectTrigger className="w-48">
+                      <SelectTrigger className="w-full h-10">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -231,15 +234,15 @@ export default function HomePage() {
                   </div>
                 </div>
                 
-                {/* Kategorie checkboxy */}
+                {/* Kategorie checkboxy - Mobile optimized */}
                 <div className="mt-4">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="flex items-center gap-2 mb-3">
                     <Filter className="h-4 w-4 text-gray-500" />
                     <span className="text-sm font-medium text-gray-700">
-                      Kategorie akcí
+                      Kategorie
                       {selectedCategories.length > 0 && (
                         <span className="ml-2 text-blue-600">
-                          ({selectedCategories.length} vybráno)
+                          ({selectedCategories.length})
                         </span>
                       )}
                     </span>
@@ -248,9 +251,9 @@ export default function HomePage() {
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelectedCategories([])}
-                        className="ml-auto h-7"
+                        className="ml-auto h-7 text-xs"
                       >
-                        Zrušit vše
+                        Zrušit
                       </Button>
                     )}
                   </div>
@@ -259,10 +262,10 @@ export default function HomePage() {
                       <button
                         key={cat.value}
                         onClick={() => toggleCategory(cat.value)}
-                        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                        className={`px-3 py-2 rounded-full text-xs md:text-sm font-medium transition-all ${
                           selectedCategories.includes(cat.value)
                             ? `${cat.color} text-white shadow-md`
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
                         }`}
                       >
                         {cat.label}
@@ -271,10 +274,10 @@ export default function HomePage() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-2 md:p-6">
                 {loading ? (
-                  <div className="h-96 flex items-center justify-center">
-                    <div className="text-gray-500">Načítání akcí...</div>
+                  <div className="h-64 md:h-96 flex items-center justify-center">
+                    <div className="text-gray-500 text-sm">Načítání akcí...</div>
                   </div>
                 ) : (
                   <FullCalendar
@@ -282,33 +285,35 @@ export default function HomePage() {
                     initialView="dayGridMonth"
                     locale={csLocale}
                     headerToolbar={{
-                      left: 'prev,next today',
+                      left: 'prev,next',
                       center: 'title',
-                      right: 'dayGridMonth,timeGridWeek,listWeek'
+                      right: 'today'
                     }}
                     events={events}
                     eventClick={handleEventClick}
                     height="auto"
                     eventDisplay="block"
-                    displayEventTime={true}
+                    displayEventTime={false}
                     eventTimeFormat={{
                       hour: '2-digit',
                       minute: '2-digit',
                       hour12: false
                     }}
+                    dayMaxEvents={3}
+                    moreLinkText="více"
                   />
                 )}
               </CardContent>
             </Card>
 
             {/* Nadcházející akce */}
-            <Card className="mt-8">
-              <CardHeader>
-                <CardTitle>Nadcházející akce</CardTitle>
-                <CardDescription>Nejbližších 6 akcí</CardDescription>
+            <Card className="mt-4">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base md:text-lg">Nadcházející akce</CardTitle>
+                <CardDescription className="text-xs md:text-sm">Nejbližších 6 akcí</CardDescription>
               </CardHeader>
-              <CardContent>
-                <div className="grid md:grid-cols-2 gap-4">
+              <CardContent className="p-3 md:p-6">
+                <div className="grid gap-3 md:grid-cols-2 md:gap-4">
                   {upcomingEvents.map((event) => (
                     <EventCard key={event.id} event={event} />
                   ))}
@@ -317,45 +322,53 @@ export default function HomePage() {
             </Card>
           </div>
 
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            {/* Detail vybrané akce */}
-            {selectedEvent && (
-              <Card className="sticky top-24">
-                <CardHeader>
-                  <CardTitle className="text-lg">Detail akce</CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedEvent(null)}
-                    className="absolute top-4 right-4"
-                  >
-                    ✕
-                  </Button>
+          {/* Detail vybrané akce - Modal na mobilu */}
+          {selectedEvent && (
+            <>
+              {/* Overlay */}
+              <div 
+                className="fixed inset-0 bg-black/50 z-40 md:hidden"
+                onClick={() => setSelectedEvent(null)}
+              />
+              
+              {/* Modal Card */}
+              <Card className="fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl max-h-[80vh] overflow-y-auto md:hidden">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <CardTitle className="text-base pr-8">Detail akce</CardTitle>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedEvent(null)}
+                      className="absolute top-3 right-3 h-8 w-8 p-0"
+                    >
+                      ✕
+                    </Button>
+                  </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 pb-6">
                   {selectedEvent.imageUrl && (
                     <img
                       src={selectedEvent.imageUrl}
                       alt={selectedEvent.slug}
-                      className="w-full h-48 object-cover rounded-lg"
+                      className="w-full h-40 object-cover rounded-lg"
                     />
                   )}
                   
                   <div>
-                    <h3 className="font-semibold text-lg mb-2">
+                    <h3 className="font-semibold text-base mb-2">
                       {events.find(e => e.extendedProps?.slug === selectedEvent.slug)?.title}
                     </h3>
                     
                     {selectedEvent.description && (
-                      <p className="text-sm text-gray-600 mb-4">
+                      <p className="text-sm text-gray-600 mb-3">
                         {selectedEvent.description}
                       </p>
                     )}
                     
                     {selectedEvent.venueName && (
                       <div className="flex items-start gap-2 text-sm mb-2">
-                        <MapPin className="h-4 w-4 mt-0.5 text-gray-500" />
+                        <MapPin className="h-4 w-4 mt-0.5 text-gray-500 flex-shrink-0" />
                         <span>{selectedEvent.venueName}</span>
                       </div>
                     )}
@@ -370,14 +383,14 @@ export default function HomePage() {
                   <Separator />
                   
                   <div className="flex gap-2">
-                    <Button asChild className="flex-1">
+                    <Button asChild className="flex-1 h-11">
                       <a href={`/akce/${selectedEvent.slug}`}>
                         Zobrazit detail
                       </a>
                     </Button>
                     
                     {selectedEvent.ticketUrl && (
-                      <Button variant="outline" asChild>
+                      <Button variant="outline" asChild className="h-11 px-4">
                         <a href={selectedEvent.ticketUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="h-4 w-4" />
                         </a>
@@ -386,61 +399,16 @@ export default function HomePage() {
                   </div>
                 </CardContent>
               </Card>
-            )}
-
-            {/* Kategorie */}
-            {!selectedEvent && (
-              <Card className="sticky top-24">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Filter className="h-5 w-5" />
-                    Kategorie
-                  </CardTitle>
-                  {selectedCategories.length > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedCategories([])}
-                      className="mt-2"
-                    >
-                      Zrušit všechny filtry
-                    </Button>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
-                      <button
-                        key={cat.value}
-                        onClick={() => toggleCategory(cat.value)}
-                        className={`w-full text-left px-4 py-2 rounded-lg transition-colors ${
-                          selectedCategories.includes(cat.value)
-                            ? 'bg-blue-100 text-blue-900 font-medium'
-                            : 'hover:bg-gray-100'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className={`w-3 h-3 rounded-full ${cat.color}`} />
-                          {cat.label}
-                          {selectedCategories.includes(cat.value) && (
-                            <span className="ml-auto">✓</span>
-                          )}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </div>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white mt-16 py-8">
-        <div className="container mx-auto px-4 text-center">
-          <p className="text-gray-400">
-            © 2026 Akce Vysočina | Pilot: Havlíčkův Brod
+      <footer className="bg-gray-900 text-white mt-8 md:mt-16 py-6 md:py-8">
+        <div className="px-4 text-center">
+          <p className="text-sm md:text-base text-gray-400">
+            © 2026 Akce Vysočina
           </p>
         </div>
       </footer>
@@ -448,35 +416,35 @@ export default function HomePage() {
   );
 }
 
-// Komponenta pro zobrazení akce
+// Komponenta pro zobrazení akce - Mobile First
 function EventCard({ event }) {
   return (
     <a
       href={`/akce/${event.slug}`}
-      className="block p-4 border rounded-lg hover:shadow-lg transition-shadow bg-white"
+      className="block p-3 md:p-4 border rounded-lg hover:shadow-lg transition-shadow bg-white active:bg-gray-50"
     >
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         {event.imageUrl && (
           <img
             src={event.imageUrl}
             alt={event.title}
-            className="w-24 h-24 object-cover rounded-lg flex-shrink-0"
+            className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg flex-shrink-0"
           />
         )}
         
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold mb-1 truncate">{event.title}</h3>
+          <h3 className="font-semibold text-sm md:text-base mb-1 line-clamp-2">{event.title}</h3>
           
-          <div className="flex items-center gap-1 text-sm text-gray-600 mb-2">
-            <Clock className="h-3 w-3" />
-            <span>
+          <div className="flex items-center gap-1 text-xs md:text-sm text-gray-600 mb-2">
+            <Clock className="h-3 w-3 flex-shrink-0" />
+            <span className="truncate">
               {format(new Date(event.startAt), 'd. M. yyyy HH:mm', { locale: cs })}
             </span>
           </div>
           
           {event.venueName && (
-            <div className="flex items-center gap-1 text-sm text-gray-600 mb-2">
-              <MapPin className="h-3 w-3" />
+            <div className="flex items-center gap-1 text-xs md:text-sm text-gray-600 mb-2">
+              <MapPin className="h-3 w-3 flex-shrink-0" />
               <span className="truncate">{event.venueName}</span>
             </div>
           )}
