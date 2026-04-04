@@ -327,6 +327,112 @@ export default function AdminPage() {
                 </Card>
               )}
             </div>
+            
+            {/* Visitor Demographics */}
+            {analytics.visitors && (
+              <div className="space-y-6">
+                <h3 className="text-xl font-bold">👥 Demografické údaje návštěvníků</h3>
+                
+                <div className="grid md:grid-cols-3 gap-6">
+                  {/* Devices */}
+                  {analytics.visitors.devices && analytics.visitors.devices.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>📱 Zařízení</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {analytics.visitors.devices.map((device, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-1">
+                              <span className="text-sm capitalize">{device.device || 'Unknown'}</span>
+                              <Badge variant="secondary">{device.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* Browsers */}
+                  {analytics.visitors.browsers && analytics.visitors.browsers.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>🌐 Prohlížeče</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {analytics.visitors.browsers.slice(0, 5).map((browser, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-1">
+                              <span className="text-sm">{browser.browser}</span>
+                              <Badge variant="secondary">{browser.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* OS */}
+                  {analytics.visitors.os && analytics.visitors.os.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>💻 Operační systémy</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {analytics.visitors.os.slice(0, 5).map((os, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-1">
+                              <span className="text-sm">{os.os}</span>
+                              <Badge variant="secondary">{os.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* Languages */}
+                  {analytics.visitors.languages && analytics.visitors.languages.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>🗣️ Jazyky</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {analytics.visitors.languages.slice(0, 5).map((lang, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-1">
+                              <span className="text-sm uppercase">{lang.language}</span>
+                              <Badge variant="secondary">{lang.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  
+                  {/* Screen Resolutions */}
+                  {analytics.visitors.screenResolutions && analytics.visitors.screenResolutions.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>📐 Rozlišení obrazovky</CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {analytics.visitors.screenResolutions.slice(0, 5).map((res, idx) => (
+                            <div key={idx} className="flex items-center justify-between py-1">
+                              <span className="text-sm">{res.resolution}</span>
+                              <Badge variant="secondary">{res.count}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

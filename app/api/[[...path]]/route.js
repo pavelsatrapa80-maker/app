@@ -759,6 +759,39 @@ async function handleRoute(request, { params }) {
         { $sort: { '_id.date': 1 } }
       ]);
       
+      // Statistiky návštěvníků
+      const deviceStats = await Analytics.aggregate([
+        { $match: { 'visitorInfo.deviceType': { $exists: true } } },
+        { $group: { _id: '$visitorInfo.deviceType', count: { $sum: 1 } } },
+        { $sort: { count: -1 } }
+      ]);
+      
+      const browserStats = await Analytics.aggregate([
+        { $match: { 'visitorInfo.browser': { $exists: true } } },
+        { $group: { _id: '$visitorInfo.browser', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
+      const osStats = await Analytics.aggregate([
+        { $match: { 'visitorInfo.os': { $exists: true } } },
+        { $group: { _id: '$visitorInfo.os', count: { $sum: 1 } } },
+        { $sort: { count: -1 } }
+      ]);
+      
+      const languageStats = await Analytics.aggregate([
+        { $match: { 'visitorInfo.language': { $exists: true } } },
+        { $group: { _id: '$visitorInfo.language', count: { $sum: 1 } } },
+        { $sort: { count: -1 } }
+      ]);
+      
+      const screenResolutionStats = await Analytics.aggregate([
+        { $match: { 'visitorInfo.screenResolution': { $exists: true } } },
+        { $group: { _id: '$visitorInfo.screenResolution', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 }
+      ]);
+      
       return handleCORS(NextResponse.json({
         summary: {
           total: {
@@ -780,7 +813,14 @@ async function handleRoute(request, { params }) {
         topSearches: topSearches.map(s => ({ query: s._id, count: s.count })),
         topCities: topCities.map(c => ({ city: c._id, count: c.count })),
         topCategories: topCategories.map(c => ({ category: c._id, count: c.count })),
-        dailyStats
+        dailyStats,
+        visitors: {
+          devices: deviceStats.map(d => ({ device: d._id, count: d.count })),
+          browsers: browserStats.map(b => ({ browser: b._id, count: b.count })),
+          os: osStats.map(o => ({ os: o._id, count: o.count })),
+          languages: languageStats.map(l => ({ language: l._id, count: l.count })),
+          screenResolutions: screenResolutionStats.map(s => ({ resolution: s._id, count: s.count }))
+        }
       }));
     }
     
@@ -789,7 +829,7 @@ async function handleRoute(request, { params }) {
       await connectToDatabase();
       
       const body = await request.json();
-      const { type, path, eventSlug, searchQuery, filterType, filterValue } = body;
+      const { type, path, eventSlug, searchQuery, filterType, filterValue, visitorInfo } = body;
       
       // Vytvoř analytics záznam
       await Analytics.create({
@@ -800,6 +840,7 @@ async function handleRoute(request, { params }) {
         searchQuery,
         filterType,
         filterValue,
+        visitorInfo,
         userAgent: request.headers.get('user-agent'),
         timestamp: new Date()
       });

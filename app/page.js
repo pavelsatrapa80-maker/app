@@ -8,6 +8,7 @@ import listPlugin from '@fullcalendar/list';
 import csLocale from '@fullcalendar/core/locales/cs';
 import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
+import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,6 +145,9 @@ export default function HomePage() {
     fetchEvents(selectedCategories, selectedCity);
     fetchUpcomingEvents(selectedCategories, selectedCity);
     fetchCities();
+    
+    // Track page view on mount
+    trackPageView('/');
   }, [selectedCategories, selectedCity]);
 
   const handleEventClick = (clickInfo) => {
