@@ -16,6 +16,7 @@ import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
 import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
+import { runHdjScraper } from '@/lib/scrapers/hdjScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 import { generateId } from '@/lib/utils/eventUtils';
 
@@ -331,6 +332,8 @@ async function handleRoute(request, { params }) {
             }
           } else if (source.url.includes('gmvhb.cz')) {
             count = await runGmvhbScraper(source);
+          } else if (source.url.includes('hdj.cz')) {
+            count = await runHdjScraper(source);
           }
         }
 
@@ -627,6 +630,23 @@ async function handleRoute(request, { params }) {
           url: 'https://mdko.cz/databaze-filmu/',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+      
+      // HDJ Jihlava zdroj
+      const existingHdjSource = await ScraperSource.findOne({ 
+        url: 'https://www.hdj.cz/program/2026-04' 
+      });
+
+      if (!existingHdjSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Horácké divadlo Jihlava',
+          url: 'https://www.hdj.cz/program/2026-04',
+          type: 'SCRAPER',
+          city: 'Jihlava',
           isActive: true,
           config: {}
         });

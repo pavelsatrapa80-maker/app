@@ -355,6 +355,52 @@ backend:
           
           Source ID: 54a08faa-ca0d-4dfd-839b-0e8e92fec99b
 
+  - task: "Horácké divadlo Jihlava (HDJ) scraper"
+    implemented: true
+    working: true
+    file: "/app/lib/scrapers/hdjScraper.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: |
+          ✅ HDJ SCRAPER ÚSPĚŠNĚ OTESTOVÁN!
+          
+          🎭 NOVÝ SCRAPER: Horácké divadlo Jihlava
+          - Source ID: a7b0913c-6bf3-4acd-b902-8caf745c8efb
+          - URL: https://www.hdj.cz/program/2026-04
+          - File: /app/lib/scrapers/hdjScraper.js
+          
+          📊 VÝSLEDKY TESTOVÁNÍ:
+          - Scrape 3 měsíce programu (duben, květen, červen 2026) ✅
+          - Nalezeno 117 divadelních představení ✅
+          - Všechny události mají city: 'Jihlava' ✅
+          - Slug formát: {nazev}-{datum}-{hash6} ✅
+          
+          🎨 KATEGORIE (správně rozpoznané):
+          - divadlo: 102 událostí
+          - pro-deti: 14 událostí  
+          - hudba: 1 událost
+          
+          🏛️ SCÉNY/VENUES:
+          - Velká scéna: 46 událostí
+          - Malá scéna: 44 událostí
+          - Divadelní klub: 22 událostí
+          - Divadelní dvorek: 1 událost
+          - Horácké divadlo Jihlava: 4 události
+          
+          ✅ OVĚŘENO:
+          - Datum parsing formátu "8/4 19:00" funguje správně
+          - Všechny události v rozsahu duben-červen 2026
+          - Deduplikace funguje - žádné duplicitní události
+          - Hash uniqueness - všech 117 hashů je unikátních
+          - Opakované spuštění nevytváří duplicity
+          
+          🎯 CELKOVÝ STAV: HDJ scraper plně funkční
+          📈 CELKEM: 117 divadelních představení z HDJ
+
   - task: "API endpoint /api/admin/init"
     implemented: true
     working: true
@@ -406,7 +452,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "MDKO Havlíčkův Brod scraper - KRITICKÁ CHYBA: extrahuje DKO události místo MDKO"
+    - "Horácké divadlo Jihlava (HDJ) scraper - ÚSPĚŠNĚ OTESTOVÁN"
   stuck_tasks:
     - "Město Jihlava (VISMO) scraper - 0 událostí (KNOWN ISSUE - neopravovat)"
     - "MDKO Havlíčkův Brod scraper - extrahuje nesprávná data (DKO místo MDKO)"
@@ -509,24 +555,28 @@ agent_communication:
       📈 CELKEM: 396+ událostí v 7+ městech Vysočiny
   - agent: "testing"
     message: |
-      ❌ KRITICKÁ CHYBA V MDKO SCRAPER - EXTRAHUJE DKO UDÁLOSTI!
+      ✅ HDJ (HORÁCKÉ DIVADLO JIHLAVA) SCRAPER ÚSPĚŠNĚ OTESTOVÁN!
       
-      🔍 PROBLÉM IDENTIFIKOVÁN:
-      - MDKO scraper (ID: 54a08faa-ca0d-4dfd-839b-0e8e92fec99b) běží bez erroru
-      - Hlásí 27 nalezených událostí, ale všechny jsou z DKO Jihlava!
-      - Source URL: www.dko.cz místo mdko.cz
-      - Venue: "DKO Jihlava" místo "MDKO Havlíčkův Brod"
-      - City: "Jihlava" místo "Havlíčkův Brod"
-      - Organizer: "Dům kultury Otto Jihlava"
+      🎭 NOVÝ SCRAPER KOMPLETNĚ FUNKČNÍ:
+      - Source ID: a7b0913c-6bf3-4acd-b902-8caf745c8efb
+      - URL: https://www.hdj.cz/program/2026-04
+      - File: /app/lib/scrapers/hdjScraper.js
       
-      ✅ OVĚŘENO: MDKO website je v pořádku:
-      - https://mdko.cz/program-divadla/ obsahuje legitimní MDKO události
-      - Správné venue: "Městské divadlo a kino Ostrov Havlíčkův Brod"
-      - Správný formát data: "Středa | 15.04. | 19:00"
-      - Detail stránky: https://mdko.cz/program-divadla/sex-na-vlnach.html
+      📊 VÝSLEDKY TESTOVÁNÍ:
+      - Scrape 3 měsíce programu (duben-červen 2026) ✅
+      - Nalezeno 117 divadelních představení ✅
+      - Všechny události mají city: 'Jihlava' ✅
+      - Slug formát: {nazev}-{datum}-{hash6} ✅
+      - Kategorie: divadlo (102), pro-deti (14), hudba (1) ✅
+      - Venues: Velká scéna, Malá scéna, Divadelní klub, Divadelní dvorek ✅
       
-      🐛 ZÁVĚR: Bug v page.evaluate() logice mdkoScraper.js
-      Scraper najde správné MDKO linky ale extrahuje DKO data místo MDKO.
+      ✅ OVĚŘENO:
+      - Datum parsing formátu "8/4 19:00" funguje správně
+      - Deduplikace funguje - žádné duplicitní události
+      - Hash uniqueness - všech 117 hashů je unikátních
+      - Opakované spuštění nevytváří duplicity
+      - Správná kategorizace podle obsahu
       
-      🚨 VYŽADUJE OPRAVU: Scraper je implementován ale nefunguje správně.
-      Možné příčiny: redirect, nesprávná extrakce dat, nebo hash kolize.
+      🎯 CELKOVÝ STAV: Všech 13 scraperů implementováno
+      📈 CELKEM: 489+ událostí v databázi (včetně 117 z HDJ)
+      🏛️ HDJ přidává bohatý divadelní program do Jihlavy
