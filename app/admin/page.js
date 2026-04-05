@@ -288,7 +288,7 @@ export default function AdminPage() {
             )}
             
             {/* Top Searches & Filters */}
-            <div className="grid md:grid-cols-2 gap-6">
+            <div className="grid md:grid-cols-3 gap-6">
               {/* Top Searches */}
               {analytics.topSearches && analytics.topSearches.length > 0 && (
                 <Card>
@@ -320,6 +320,25 @@ export default function AdminPage() {
                         <div key={idx} className="flex items-center justify-between py-1">
                           <span className="text-sm">{city.city}</span>
                           <Badge variant="outline" className="ml-2">{city.count}x</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+              
+              {/* Top Categories */}
+              {analytics.topCategories && analytics.topCategories.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>🎭 Populární kategorie</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {analytics.topCategories.slice(0, 5).map((cat, idx) => (
+                        <div key={idx} className="flex items-center justify-between py-1">
+                          <span className="text-sm capitalize">{cat.category}</span>
+                          <Badge variant="outline" className="ml-2">{cat.count}x</Badge>
                         </div>
                       ))}
                     </div>
