@@ -145,6 +145,8 @@ export default function HomePage() {
       if (prev.includes(categoryValue)) {
         return prev.filter(c => c !== categoryValue);
       } else {
+        // Track filter usage při přidání kategorie
+        trackFilterUse('category', categoryValue);
         return [...prev, categoryValue];
       }
     });
@@ -156,6 +158,8 @@ export default function HomePage() {
       if (prev.includes(cityValue)) {
         return prev.filter(c => c !== cityValue);
       } else {
+        // Track filter usage při přidání města
+        trackFilterUse('city', cityValue);
         return [...prev, cityValue];
       }
     });
