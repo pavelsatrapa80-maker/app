@@ -12,6 +12,8 @@ export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [sources, setSources] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  const [feedback, setFeedback] = useState([]);
+  const [feedbackFilter, setFeedbackFilter] = useState({ type: 'all', status: 'all' });
   const [loading, setLoading] = useState(true);
   const [runningScrapers, setRunningScrapers] = useState({});
   const [authError, setAuthError] = useState(false);
@@ -37,8 +39,15 @@ export default function AdminPage() {
       fetchStats();
       fetchSources();
       fetchAnalytics();
+      fetchFeedback();
     }
   }, [credentials]);
+  
+  useEffect(() => {
+    if (credentials) {
+      fetchFeedback();
+    }
+  }, [feedbackFilter]);
 
   const fetchAnalytics = async () => {
     try {
@@ -57,6 +66,50 @@ export default function AdminPage() {
       setAnalytics(data);
     } catch (error) {
       console.error('Error fetching analytics:', error);
+    }
+  };
+  
+  const fetchFeedback = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (feedbackFilter.type !== 'all') params.append('type', feedbackFilter.type);
+      if (feedbackFilter.status !== 'all') params.append('status', feedbackFilter.status);
+      
+      const response = await fetch(`/api/admin/feedback?${params.toString()}`, {
+        headers: {
+          'Authorization': `Basic ${credentials}`
+        }
+      });
+      
+      if (response.status === 401) {
+        setAuthError(true);
+        return;
+      }
+      
+      const data = await response.json();
+      setFeedback(data);
+    } catch (error) {
+      console.error('Error fetching feedback:', error);
+    }
+  };
+  
+  const updateFeedbackStatus = async (feedbackId, status) => {
+    try {
+      const response = await fetch(`/api/admin/feedback/${feedbackId}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status })
+      });
+      
+      if (response.ok) {
+        // Refresh feedback list
+        fetchFeedback();
+      }
+    } catch (error) {
+      console.error('Error updating feedback:', error);
     }
   };
 
@@ -454,6 +507,123 @@ export default function AdminPage() {
             )}
           </div>
         )}
+
+        {/* Feedback Section */}
+        <div className="mb-8">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>💬 Zpětná vazba a nahlášené problémy</CardTitle>
+                  <CardDescription>Správa zpětné vazby od uživatelů</CardDescription>
+                </div>
+                <div className="flex gap-2">
+                  <select
+                    value={feedbackFilter.type}
+                    onChange={(e) => setFeedbackFilter({...feedbackFilter, type: e.target.value})}
+                    className="px-3 py-2 border rounded-md text-sm"
+                  >
+                    <option value="all">Všechny typy</option>
+                    <option value="event_issue">Problém u akce</option>
+                    <option value="general_feedback">Obecná zpětná vazba</option>
+                  </select>
+                  
+                  <select
+                    value={feedbackFilter.status}
+                    onChange={(e) => setFeedbackFilter({...feedbackFilter, status: e.target.value})}
+                    className="px-3 py-2 border rounded-md text-sm"
+                  >
+                    <option value="all">Všechny stavy</option>
+                    <option value="new">Nové</option>
+                    <option value="in_progress">Zpracovává se</option>
+                    <option value="resolved">Vyřešeno</option>
+                  </select>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {feedback.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  Žádná zpětná vazba
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {feedback.map((item) => (
+                    <div key={item.id} className="p-4 border rounded-lg">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            {item.type === 'event_issue' ? (
+                              <Badge variant="destructive">Problém u akce</Badge>
+                            ) : (
+                              <Badge variant="default">Obecná zpětná vazba</Badge>
+                            )}
+                            
+                            {item.status === 'new' && <Badge variant="outline">Nové</Badge>}
+                            {item.status === 'in_progress' && <Badge className="bg-yellow-500">Zpracovává se</Badge>}
+                            {item.status === 'resolved' && <Badge className="bg-green-500">Vyřešeno</Badge>}
+                          </div>
+                          
+                          {item.type === 'event_issue' && item.eventTitle && (
+                            <div className="text-sm font-medium mb-1">
+                              Akce: <a href={`/akce/${item.eventSlug}`} className="text-blue-600 hover:underline">{item.eventTitle}</a>
+                            </div>
+                          )}
+                          
+                          {item.issueType && (
+                            <div className="text-sm text-gray-600 mb-1">
+                              Typ: {
+                                item.issueType === 'wrong_date' ? 'Špatné datum nebo čas' :
+                                item.issueType === 'wrong_location' ? 'Špatné místo konání' :
+                                item.issueType === 'cancelled' ? 'Akce byla zrušena' :
+                                'Jiný problém'
+                              }
+                            </div>
+                          )}
+                          
+                          {item.description && (
+                            <div className="text-sm text-gray-700 mb-2 mt-2 p-2 bg-gray-50 rounded">
+                              {item.description}
+                            </div>
+                          )}
+                          
+                          {item.rating && (
+                            <div className="flex items-center gap-1 mb-2">
+                              <span className="text-sm text-gray-600">Hodnocení:</span>
+                              {'⭐'.repeat(item.rating)}
+                            </div>
+                          )}
+                          
+                          {item.email && (
+                            <div className="text-xs text-gray-500">
+                              Email: {item.email}
+                            </div>
+                          )}
+                          
+                          <div className="text-xs text-gray-400 mt-1">
+                            {format(new Date(item.timestamp), 'd. M. yyyy HH:mm', { locale: cs })}
+                          </div>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          {item.status !== 'resolved' && (
+                            <Button
+                              size="sm"
+                              onClick={() => updateFeedbackStatus(item.id, 'resolved')}
+                              className="bg-green-600 hover:bg-green-700"
+                            >
+                              ✓ Vyřešit
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Sources Table */}
         <Card>

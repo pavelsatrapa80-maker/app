@@ -3,6 +3,7 @@ import { connectToDatabase } from '@/lib/db';
 import Event from '@/lib/models/Event';
 import ScraperSource from '@/lib/models/ScraperSource';
 import Analytics from '@/lib/models/Analytics';
+import Feedback from '@/lib/models/Feedback';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
 import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
@@ -892,6 +893,110 @@ async function handleRoute(request, { params }) {
       });
       
       return handleCORS(NextResponse.json({ success: true }));
+    }
+
+    // POST /api/feedback - Submit feedback
+    if (route === '/feedback' && method === 'POST') {
+      await connectToDatabase();
+      
+      const body = await request.json();
+      const { type, eventSlug, eventTitle, issueType, description, rating, email } = body;
+      
+      // Validace
+      if (!type || !['event_issue', 'general_feedback'].includes(type)) {
+        return handleCORS(NextResponse.json(
+          { error: 'Invalid feedback type' },
+          { status: 400 }
+        ));
+      }
+      
+      if (type === 'event_issue' && !eventSlug) {
+        return handleCORS(NextResponse.json(
+          { error: 'Event slug is required for event issues' },
+          { status: 400 }
+        ));
+      }
+      
+      // Vytvoř feedback záznam
+      const feedback = await Feedback.create({
+        id: generateId(),
+        type,
+        eventSlug,
+        eventTitle,
+        issueType,
+        description,
+        rating,
+        email,
+        status: 'new',
+      });
+      
+      return handleCORS(NextResponse.json({
+        success: true,
+        message: 'Děkujeme za zpětnou vazbu!',
+        feedbackId: feedback.id
+      }));
+    }
+    
+    // GET /api/admin/feedback - Get all feedback (admin only)
+    if (route === '/admin/feedback' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' }
+        });
+      }
+      
+      await connectToDatabase();
+      
+      const { searchParams } = new URL(request.url);
+      const type = searchParams.get('type');
+      const status = searchParams.get('status');
+      
+      const query = {};
+      if (type && type !== 'all') query.type = type;
+      if (status && status !== 'all') query.status = status;
+      
+      const feedback = await Feedback.find(query)
+        .sort({ timestamp: -1 })
+        .limit(100)
+        .lean();
+      
+      return handleCORS(NextResponse.json(feedback));
+    }
+    
+    // PATCH /api/admin/feedback/:id - Update feedback status
+    if (route.startsWith('/admin/feedback/') && method === 'PATCH') {
+      if (!checkBasicAuth(request)) {
+        return new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' }
+        });
+      }
+      
+      await connectToDatabase();
+      
+      const feedbackId = route.split('/')[3];
+      const body = await request.json();
+      const { status, adminNote } = body;
+      
+      const updateData = { status };
+      if (adminNote) updateData.adminNote = adminNote;
+      if (status === 'resolved') updateData.resolvedAt = new Date();
+      
+      const feedback = await Feedback.findOneAndUpdate(
+        { id: feedbackId },
+        updateData,
+        { new: true }
+      );
+      
+      if (!feedback) {
+        return handleCORS(NextResponse.json(
+          { error: 'Feedback not found' },
+          { status: 404 }
+        ));
+      }
+      
+      return handleCORS(NextResponse.json(feedback));
     }
 
     // Route not found

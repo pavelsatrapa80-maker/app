@@ -10,7 +10,8 @@ import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
 import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
-import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter } from 'lucide-react';
+import FeedbackModal from '@/components/FeedbackModal';
+import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,6 +58,7 @@ export default function HomePage() {
   const [isSearching, setIsSearching] = useState(false);
   const [cities, setCities] = useState([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
 
   // Načíst akce
   const fetchEvents = async (categories = [], cities = [], searchQuery = '') => {
@@ -245,7 +247,16 @@ export default function HomePage() {
             <CardContent>
               <div className="grid gap-4">
                 {searchResults.map((event) => (
-                  <EventCard key={event.id} event={event} />
+                  <EventCard 
+                    key={event.id} 
+                    event={event}
+                    onReportClick={(evt) => setFeedbackModal({ 
+                      isOpen: true, 
+                      type: 'event_issue', 
+                      eventSlug: evt.slug, 
+                      eventTitle: evt.title 
+                    })}
+                  />
                 ))}
               </div>
             </CardContent>
@@ -405,7 +416,16 @@ export default function HomePage() {
                     </div>
                   ) : (
                     upcomingEvents.map((event) => (
-                      <EventCard key={event.id} event={event} />
+                      <EventCard 
+                        key={event.id} 
+                        event={event}
+                        onReportClick={(evt) => setFeedbackModal({ 
+                          isOpen: true, 
+                          type: 'event_issue', 
+                          eventSlug: evt.slug, 
+                          eventTitle: evt.title 
+                        })}
+                      />
                     ))
                   )}
                 </div>
@@ -497,56 +517,105 @@ export default function HomePage() {
 
       {/* Footer */}
       <footer className="bg-gray-900 text-white mt-8 md:mt-16 py-6 md:py-8">
-        <div className="px-4 text-center">
-          <p className="text-sm md:text-base text-gray-400">
-            © 2026 Akce Vysočina
-          </p>
+        <div className="px-4">
+          {/* Mobile Feedback Banner */}
+          <div className="md:hidden mb-6">
+            <button
+              onClick={() => setFeedbackModal({ isOpen: true, type: 'general_feedback', eventSlug: null, eventTitle: null })}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg flex items-center justify-between transition-colors"
+            >
+              <span className="text-sm font-medium">
+                Chybí vám akce nebo vidíte chybu?
+              </span>
+              <span className="flex items-center gap-1 text-sm font-semibold">
+                Napište nám →
+              </span>
+            </button>
+          </div>
+          
+          <div className="text-center">
+            <p className="text-sm md:text-base text-gray-400">
+              © 2026 Akce Vysočina
+            </p>
+          </div>
         </div>
       </footer>
+      
+      {/* Floating Feedback Button - Desktop Only */}
+      <button
+        onClick={() => setFeedbackModal({ isOpen: true, type: 'general_feedback', eventSlug: null, eventTitle: null })}
+        className="hidden md:flex fixed right-6 bottom-6 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg transition-all hover:scale-110 z-40"
+        title="Zpětná vazba"
+      >
+        <MessageSquare className="h-6 w-6" />
+      </button>
+      
+      {/* Feedback Modal */}
+      <FeedbackModal
+        isOpen={feedbackModal.isOpen}
+        onClose={() => setFeedbackModal({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null })}
+        type={feedbackModal.type}
+        eventSlug={feedbackModal.eventSlug}
+        eventTitle={feedbackModal.eventTitle}
+      />
     </div>
   );
 }
 
 // Komponenta pro zobrazení akce - Mobile First
-function EventCard({ event }) {
+function EventCard({ event, onReportClick }) {
+  const handleReportClick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onReportClick(event);
+  };
+
   return (
-    <a
-      href={`/akce/${event.slug}`}
-      className="block p-3 md:p-4 border rounded-lg hover:shadow-lg transition-shadow bg-white active:bg-gray-50"
-    >
-      <div className="flex gap-3">
-        {event.imageUrl && (
-          <img
-            src={event.imageUrl}
-            alt={event.title}
-            className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg flex-shrink-0"
-          />
-        )}
-        
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-sm md:text-base mb-1 line-clamp-2">{event.title}</h3>
+    <div className="relative p-3 md:p-4 border rounded-lg hover:shadow-lg transition-shadow bg-white">
+      <a href={`/akce/${event.slug}`} className="block">
+        <div className="flex gap-3">
+          {event.imageUrl && (
+            <img
+              src={event.imageUrl}
+              alt={event.title}
+              className="w-20 h-20 md:w-24 md:h-24 object-cover rounded-lg flex-shrink-0"
+            />
+          )}
           
-          <div className="flex items-center gap-1 text-xs md:text-sm text-gray-600 mb-2">
-            <Clock className="h-3 w-3 flex-shrink-0" />
-            <span className="truncate">
-              {format(new Date(event.startAt), 'd. M. yyyy HH:mm', { locale: cs })}
-            </span>
-          </div>
-          
-          {event.venueName && (
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-sm md:text-base mb-1 line-clamp-2">{event.title}</h3>
+            
             <div className="flex items-center gap-1 text-xs md:text-sm text-gray-600 mb-2">
-              <MapPin className="h-3 w-3 flex-shrink-0" />
-              <span className="truncate">{event.venueName}</span>
+              <Clock className="h-3 w-3 flex-shrink-0" />
+              <span className="truncate">
+                {format(new Date(event.startAt), 'd. M. yyyy HH:mm', { locale: cs })}
+              </span>
             </div>
-          )}
-          
-          {event.category && (
-            <Badge className="text-xs" style={{ backgroundColor: CATEGORY_COLORS[event.category] }}>
-              {event.category}
-            </Badge>
-          )}
+            
+            {event.venueName && (
+              <div className="flex items-center gap-1 text-xs md:text-sm text-gray-600 mb-2">
+                <MapPin className="h-3 w-3 flex-shrink-0" />
+                <span className="truncate">{event.venueName}</span>
+              </div>
+            )}
+            
+            {event.category && (
+              <Badge className="text-xs" style={{ backgroundColor: CATEGORY_COLORS[event.category] }}>
+                {event.category}
+              </Badge>
+            )}
+          </div>
         </div>
-      </div>
-    </a>
+      </a>
+      
+      {/* Report Button */}
+      <button
+        onClick={handleReportClick}
+        className="absolute top-2 right-2 text-gray-400 hover:text-orange-500 transition-colors p-1"
+        title="Nahlásit problém"
+      >
+        <Flag className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
