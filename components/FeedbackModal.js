@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ga4FeedbackSubmit, ga4ReportIssue } from '@/lib/utils/ga4';
 
 export default function FeedbackModal({ isOpen, onClose, type = 'general_feedback', eventSlug = null, eventTitle = null }) {
   const [issueType, setIssueType] = useState('');
@@ -38,6 +39,13 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
 
       if (response.ok) {
         setSuccess(true);
+        
+        // Track in GA4
+        if (type === 'event_issue') {
+          ga4ReportIssue(issueType, eventSlug);
+        }
+        ga4FeedbackSubmit(type, !!email.trim());
+        
         setTimeout(() => {
           onClose();
           // Reset form
