@@ -15,6 +15,7 @@ import { runHumpolecScraper } from '@/lib/scrapers/humpolecScraper';
 import { runSvetlaScraper } from '@/lib/scrapers/svetlaScraper';
 import { runZdarScraper } from '@/lib/scrapers/zdarScraper';
 import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
+import { runFCSloHBScraper } from '@/lib/scrapers/fcSloHBScraper';
 import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
@@ -372,6 +373,8 @@ async function handleRoute(request, { params }) {
             count = await runZdarScraper(source);
           } else if (source.url.includes('bezeckyzavod.cz')) {
             count = await runBezeckyZavodScraper(source);
+          } else if (source.url.includes('fcslovanhb.cz')) {
+            count = await runFCSloHBScraper(source);
           } else if (source.url.includes('mdko.cz')) {
             if (source.url.includes('databaze-filmu')) {
               count = await runMdkoKinoScraper(source);
