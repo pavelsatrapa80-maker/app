@@ -18,12 +18,12 @@ import { runBezeckyZavodScraper } from '@/lib/scrapers/bezeckyZavodScraper';
 import { runFCSloHBScraper } from '@/lib/scrapers/fcSloHBScraper';
 import { runFcSlovanHbScraper } from '@/lib/scrapers/fcslovanhbScraper';
 import { runMdkoKinoProgramScraper } from '@/lib/scrapers/mdkoKinoProgramScraper';
+import { eventHash, generateSlug, generateId } from '@/lib/utils/eventUtils';
 import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
 import { runHdjScraper } from '@/lib/scrapers/hdjScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
-import { generateId } from '@/lib/utils/eventUtils';
 
 // Helper function to handle CORS
 function handleCORS(response) {
@@ -421,6 +421,90 @@ async function handleRoute(request, { params }) {
           }
         );
 
+        return handleCORS(NextResponse.json(
+          { error: error.message },
+          { status: 500 }
+        ));
+      }
+    }
+
+    // POST /api/admin/events - Přidání nové události ručně
+    if (route === '/admin/events' && method === 'POST') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      try {
+        const body = await request.json();
+        const { title, startDate, startTime, city, category, description, venueName, sourceUrl } = body;
+
+        // Validace
+        if (!title || !startDate || !startTime || !city || !category) {
+          return handleCORS(NextResponse.json(
+            { error: 'Chybí povinná pole: title, startDate, startTime, city, category' },
+            { status: 400 }
+          ));
+        }
+
+        // Vytvoření Date objektu
+        const [year, month, day] = startDate.split('-').map(Number);
+        const [hours, minutes] = startTime.split(':').map(Number);
+        const startAt = new Date(year, month - 1, day, hours, minutes, 0, 0);
+
+        if (isNaN(startAt.getTime())) {
+          return handleCORS(NextResponse.json(
+            { error: 'Neplatné datum nebo čas' },
+            { status: 400 }
+          ));
+        }
+
+        // Vytvoření události
+        const hash = eventHash(title, startAt, city);
+        const slug = generateSlug(title, startAt, hash);
+
+        const eventData = {
+          id: generateId(),
+          title,
+          slug,
+          description: description || `${title} v ${city}`,
+          startAt,
+          endAt: startAt, // Stejné jako startAt
+          isAllDay: false,
+          venueName: venueName || city,
+          city,
+          sourceUrl: sourceUrl || '',
+          sourceType: 'MANUAL',
+          sourceName: 'Admin (manuální)',
+          category,
+          organizerName: 'Admin',
+          organizerWeb: '',
+          hash,
+          status: 'active',
+        };
+
+        // Zkontroluj, jestli už událost existuje
+        const existingEvent = await Event.findOne({ hash });
+        
+        if (existingEvent) {
+          return handleCORS(NextResponse.json(
+            { error: 'Událost s tímto názvem, datem a městem již existuje', slug: existingEvent.slug },
+            { status: 409 }
+          ));
+        }
+
+        const newEvent = await Event.create(eventData);
+
+        return handleCORS(NextResponse.json({
+          message: 'Událost úspěšně přidána',
+          slug: newEvent.slug,
+          id: newEvent.id
+        }));
+
+      } catch (error) {
+        console.error('Error adding manual event:', error);
         return handleCORS(NextResponse.json(
           { error: error.message },
           { status: 500 }

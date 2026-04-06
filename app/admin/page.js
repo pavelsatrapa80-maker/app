@@ -17,6 +17,18 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [runningScrapers, setRunningScrapers] = useState({});
   const [authError, setAuthError] = useState(false);
+  const [showAddEventForm, setShowAddEventForm] = useState(false);
+  const [newEvent, setNewEvent] = useState({
+    title: '',
+    startDate: '',
+    startTime: '17:00',
+    city: 'Havlíčkův Brod',
+    category: 'kultura',
+    description: '',
+    venueName: '',
+    sourceUrl: ''
+  });
+  const [addingEvent, setAddingEvent] = useState(false);
 
   // Basic Auth credentials
   const [credentials, setCredentials] = useState(null);
@@ -179,6 +191,51 @@ export default function AdminPage() {
     }
   };
 
+  // Přidání nové události
+  const handleAddEvent = async (e) => {
+    e.preventDefault();
+    setAddingEvent(true);
+    
+    try {
+      const response = await fetch('/api/admin/events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Basic ${credentials}`,
+        },
+        body: JSON.stringify(newEvent),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Chyba při přidávání události');
+      }
+      
+      const data = await response.json();
+      alert(`Událost úspěšně přidána!\nSlug: ${data.slug}`);
+      
+      // Reset formuláře
+      setNewEvent({
+        title: '',
+        startDate: '',
+        startTime: '17:00',
+        city: 'Havlíčkův Brod',
+        category: 'kultura',
+        description: '',
+        venueName: '',
+        sourceUrl: ''
+      });
+      setShowAddEventForm(false);
+      
+      // Refresh stats
+      await fetchStats();
+    } catch (error) {
+      alert('Chyba: ' + error.message);
+    } finally {
+      setAddingEvent(false);
+    }
+  };
+
   if (authError) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -261,6 +318,178 @@ export default function AdminPage() {
             </Card>
           </div>
         )}
+
+        {/* Manuální přidání události */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>➕ Přidat událost ručně</CardTitle>
+                <CardDescription>Rychlé přidání události bez scraperu</CardDescription>
+              </div>
+              <Button
+                onClick={() => setShowAddEventForm(!showAddEventForm)}
+                variant={showAddEventForm ? 'secondary' : 'default'}
+              >
+                {showAddEventForm ? 'Zavřít' : 'Otevřít formulář'}
+              </Button>
+            </div>
+          </CardHeader>
+          
+          {showAddEventForm && (
+            <CardContent>
+              <form onSubmit={handleAddEvent} className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  {/* Název události */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-2">
+                      Název události *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newEvent.title}
+                      onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="např. Koncert v parku"
+                    />
+                  </div>
+                  
+                  {/* Datum */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Datum začátku *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={newEvent.startDate}
+                      onChange={(e) => setNewEvent({ ...newEvent, startDate: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    />
+                  </div>
+                  
+                  {/* Čas */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Čas začátku *
+                    </label>
+                    <input
+                      type="time"
+                      required
+                      value={newEvent.startTime}
+                      onChange={(e) => setNewEvent({ ...newEvent, startTime: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    />
+                  </div>
+                  
+                  {/* Město */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Město *
+                    </label>
+                    <select
+                      required
+                      value={newEvent.city}
+                      onChange={(e) => setNewEvent({ ...newEvent, city: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    >
+                      <option value="Havlíčkův Brod">Havlíčkův Brod</option>
+                      <option value="Jihlava">Jihlava</option>
+                      <option value="Humpolec">Humpolec</option>
+                      <option value="Žďár nad Sázavou">Žďár nad Sázavou</option>
+                      <option value="Třebíč">Třebíč</option>
+                      <option value="Pelhřimov">Pelhřimov</option>
+                      <option value="Telč">Telč</option>
+                      <option value="Světlá nad Sázavou">Světlá nad Sázavou</option>
+                      <option value="Chotěboř">Chotěboř</option>
+                      <option value="Velké Meziříčí">Velké Meziříčí</option>
+                    </select>
+                  </div>
+                  
+                  {/* Kategorie */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Kategorie *
+                    </label>
+                    <select
+                      required
+                      value={newEvent.category}
+                      onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    >
+                      <option value="kultura">Kultura</option>
+                      <option value="sport">Sport</option>
+                      <option value="hudba">Hudba</option>
+                      <option value="divadlo">Divadlo</option>
+                      <option value="vzdělání">Vzdělání</option>
+                      <option value="pro děti">Pro děti</option>
+                      <option value="gastro">Gastro</option>
+                      <option value="plesy">Plesy</option>
+                      <option value="zábava">Zábava</option>
+                      <option value="ostatní">Ostatní</option>
+                    </select>
+                  </div>
+                  
+                  {/* Místo konání */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-2">
+                      Místo konání
+                    </label>
+                    <input
+                      type="text"
+                      value={newEvent.venueName}
+                      onChange={(e) => setNewEvent({ ...newEvent, venueName: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="např. Kulturní dům"
+                    />
+                  </div>
+                  
+                  {/* Popis */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-2">
+                      Popis
+                    </label>
+                    <textarea
+                      value={newEvent.description}
+                      onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      rows="3"
+                      placeholder="Krátký popis události..."
+                    />
+                  </div>
+                  
+                  {/* URL */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-2">
+                      Odkaz na událost
+                    </label>
+                    <input
+                      type="url"
+                      value={newEvent.sourceUrl}
+                      onChange={(e) => setNewEvent({ ...newEvent, sourceUrl: e.target.value })}
+                      className="w-full px-3 py-2 border rounded-lg"
+                      placeholder="https://..."
+                    />
+                  </div>
+                </div>
+                
+                <div className="flex gap-2 pt-4">
+                  <Button type="submit" disabled={addingEvent}>
+                    {addingEvent ? 'Přidávám...' : '✓ Přidat událost'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowAddEventForm(false)}
+                  >
+                    Zrušit
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          )}
+        </Card>
 
         {/* Analytics Section */}
         {analytics && analytics.summary && (
