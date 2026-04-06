@@ -60,6 +60,28 @@ export default function HomePage() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showCategoryFilters, setShowCategoryFilters] = useState(false); // Kolaps pro kategorie
   const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
+  const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
+  const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
+
+  // Pull-to-refresh handler
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    
+    setIsRefreshing(true);
+    try {
+      // Obnovíme data s aktuálními filtry
+      await Promise.all([
+        fetchEvents(selectedCategories, selectedCities, searchQuery),
+        fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery),
+        fetchCities()
+      ]);
+    } catch (error) {
+      console.error('Error refreshing:', error);
+    } finally {
+      setIsRefreshing(false);
+      setPullDistance(0);
+    }
+  };
 
   // Načíst akce
   const fetchEvents = async (categories = [], cities = [], searchQuery = '') => {
@@ -184,6 +206,51 @@ export default function HomePage() {
     return () => clearTimeout(delaySearch);
   }, [searchQuery]);
 
+  // Pull-to-refresh touch handlers
+  useEffect(() => {
+    let startY = 0;
+    let currentY = 0;
+    
+    const handleTouchStart = (e) => {
+      // Pouze pokud jsme na vrcholu stránky
+      if (window.scrollY === 0) {
+        startY = e.touches[0].clientY;
+      }
+    };
+    
+    const handleTouchMove = (e) => {
+      if (startY === 0 || window.scrollY > 0) return;
+      
+      currentY = e.touches[0].clientY;
+      const distance = currentY - startY;
+      
+      // Pouze pull dolů (kladná vzdálenost)
+      if (distance > 0 && distance < 150) {
+        setPullDistance(distance);
+      }
+    };
+    
+    const handleTouchEnd = () => {
+      if (pullDistance > 80) {
+        // Trigger refresh pokud je pull dostatečně dlouhý
+        handleRefresh();
+      } else {
+        setPullDistance(0);
+      }
+      startY = 0;
+    };
+    
+    document.addEventListener('touchstart', handleTouchStart, { passive: true });
+    document.addEventListener('touchmove', handleTouchMove, { passive: true });
+    document.addEventListener('touchend', handleTouchEnd, { passive: true });
+    
+    return () => {
+      document.removeEventListener('touchstart', handleTouchStart);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [pullDistance, selectedCategories, selectedCities, searchQuery]);
+
   useEffect(() => {
     fetchEvents(selectedCategories, selectedCities, searchQuery);
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
@@ -200,6 +267,33 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      {/* Pull-to-refresh indikátor */}
+      {pullDistance > 0 && (
+        <div 
+          className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center bg-blue-500 text-white transition-all"
+          style={{ 
+            height: `${Math.min(pullDistance, 80)}px`,
+            opacity: Math.min(pullDistance / 80, 1)
+          }}
+        >
+          <div className="flex items-center gap-2">
+            {isRefreshing ? (
+              <>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <span className="text-sm font-medium">Obnovuji...</span>
+              </>
+            ) : (
+              <>
+                <span className="text-2xl">↓</span>
+                <span className="text-sm font-medium">
+                  {pullDistance > 80 ? 'Pusťte pro obnovení' : 'Táhněte dolů'}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      
       {/* Header - Mobile First */}
       <header className="bg-white border-b sticky top-0 z-50 shadow-sm">
         <div className="px-3 py-3 md:px-4 md:py-4">
