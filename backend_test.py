@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Backend test script for HDJ (Horácké divadlo Jihlava) scraper
-Tests the newly added HDJ scraper functionality
+Backend test for Běžecké závody Vysočina scraper
+Tests the specific scenarios mentioned in the review request
 """
 
 import requests
@@ -11,288 +11,369 @@ import time
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://events-vysocina.preview.emergentagent.com/api"
+BASE_URL = "https://events-vysocina.preview.emergentagent.com"
+API_BASE = f"{BASE_URL}/api"
+
+# Admin credentials
 ADMIN_USER = "admin"
 ADMIN_PASS = "Zizkov2Zizkov-"
-HDJ_SOURCE_ID = "a7b0913c-6bf3-4acd-b902-8caf745c8efb"
+AUTH_HEADER = {
+    'Authorization': f'Basic {base64.b64encode(f"{ADMIN_USER}:{ADMIN_PASS}".encode()).decode()}'
+}
 
-def get_auth_headers():
-    """Get Basic Auth headers"""
-    credentials = f"{ADMIN_USER}:{ADMIN_PASS}"
-    encoded_credentials = base64.b64encode(credentials.encode()).decode()
-    return {
-        "Authorization": f"Basic {encoded_credentials}",
-        "Content-Type": "application/json"
-    }
+# Běžecké závody scraper source ID
+BEZECKY_ZAVOD_SOURCE_ID = "9808011a-45c2-4739-a333-fac849ad4864"
 
-def test_hdj_scraper():
-    """Test HDJ scraper functionality"""
-    print("🎭 TESTING HDJ (Horácké divadlo Jihlava) SCRAPER")
-    print("=" * 60)
+def test_scraper_run():
+    """Test 1: Spustit scraper a ověřit základní funkčnost"""
+    print("🏃 TEST 1: Running Běžecké závody scraper...")
     
     try:
-        # 1. Test admin authentication
-        print("\n1. Testing admin authentication...")
-        response = requests.get(f"{BASE_URL}/admin/stats", headers=get_auth_headers())
+        url = f"{API_BASE}/admin/sources/{BEZECKY_ZAVOD_SOURCE_ID}/run"
+        response = requests.post(url, headers=AUTH_HEADER, timeout=120)
+        
+        print(f"Status Code: {response.status_code}")
+        print(f"Response: {response.text}")
+        
         if response.status_code == 200:
-            print("✅ Admin authentication successful")
-            stats = response.json()
-            print(f"   Current total events: {stats.get('totalEvents', 0)}")
-        else:
-            print(f"❌ Admin authentication failed: {response.status_code}")
-            return False
+            data = response.json()
+            events_found = data.get('eventsFound', 0)
+            print(f"✅ Scraper completed successfully")
+            print(f"📊 Events found: {events_found}")
             
-        # 2. Check if HDJ source exists
-        print("\n2. Checking HDJ source...")
-        response = requests.get(f"{BASE_URL}/admin/sources", headers=get_auth_headers())
+            if events_found >= 25:
+                print(f"✅ Expected ≥25 events, got {events_found}")
+                return True, events_found
+            else:
+                print(f"❌ Expected ≥25 events, got only {events_found}")
+                return False, events_found
+        else:
+            print(f"❌ Scraper failed with status {response.status_code}")
+            return False, 0
+            
+    except Exception as e:
+        print(f"❌ Error running scraper: {e}")
+        return False, 0
+
+def test_borovska_desitka_in_db():
+    """Test 2: Zkontrolovat přítomnost 'Borovská desítka' v DB pomocí API"""
+    print("\n🔍 TEST 2: Checking for 'Borovská desítka' in database...")
+    
+    try:
+        # Search for events with "borovsk" in the title
+        url = f"{API_BASE}/events"
+        params = {'search': 'borovsk'}
+        response = requests.get(url, params=params, timeout=30)
+        
+        print(f"Status Code: {response.status_code}")
+        
         if response.status_code == 200:
-            sources = response.json()
-            hdj_source = None
-            for source in sources:
-                if source.get('id') == HDJ_SOURCE_ID:
-                    hdj_source = source
+            events = response.json()
+            print(f"📊 Found {len(events)} events matching 'borovsk'")
+            
+            borovska_events = []
+            for event in events:
+                if 'borovsk' in event.get('title', '').lower():
+                    borovska_events.append(event)
+                    print(f"📅 Found: {event.get('title')} in {event.get('extendedProps', {}).get('venueName', 'N/A')}")
+                    print(f"   Start: {event.get('start')}")
+                    
+            if borovska_events:
+                # Check for specific event
+                for event in borovska_events:
+                    title = event.get('title', '')
+                    venue = event.get('extendedProps', {}).get('venueName', '')
+                    start_date = event.get('start', '')
+                    
+                    if 'desítka' in title.lower() and 'havlíčkov' in venue.lower():
+                        print(f"✅ Found 'Borovská desítka' event!")
+                        print(f"   Title: {title}")
+                        print(f"   Venue: {venue}")
+                        print(f"   Date: {start_date}")
+                        
+                        # Check if date is in July 2026
+                        if '2026-07' in start_date:
+                            print(f"✅ Date is correctly in July 2026")
+                            return True, event
+                        else:
+                            print(f"❌ Date is not in July 2026: {start_date}")
+                            return False, event
+                
+                print(f"❌ 'Borovská desítka' from Havlíčkova Borová not found")
+                return False, None
+            else:
+                print(f"❌ No events matching 'borovsk' found")
+                return False, None
+        else:
+            print(f"❌ API request failed with status {response.status_code}")
+            return False, None
+            
+    except Exception as e:
+        print(f"❌ Error searching for Borovská desítka: {e}")
+        return False, None
+
+def test_api_search_endpoint():
+    """Test 3: API endpoint pro vyhledávání"""
+    print("\n🔍 TEST 3: Testing API search endpoint...")
+    
+    try:
+        url = f"{API_BASE}/events"
+        params = {'search': 'borovsk'}
+        response = requests.get(url, params=params, timeout=30)
+        
+        print(f"Status Code: {response.status_code}")
+        
+        if response.status_code == 200:
+            events = response.json()
+            print(f"📊 Search returned {len(events)} events")
+            
+            if len(events) >= 1:
+                print(f"✅ Expected ≥1 result, got {len(events)}")
+                
+                # Check if any event has Havlíčkova Borová as venue
+                for event in events:
+                    venue = event.get('extendedProps', {}).get('venueName', '')
+                    if 'havlíčkov' in venue.lower() and 'borov' in venue.lower():
+                        print(f"✅ Found event with venueName: {venue}")
+                        return True, events
+                
+                print(f"❌ No event with 'Havlíčkova Borová' venue found")
+                return False, events
+            else:
+                print(f"❌ Expected ≥1 result, got {len(events)}")
+                return False, events
+        else:
+            print(f"❌ API request failed with status {response.status_code}")
+            return False, None
+            
+    except Exception as e:
+        print(f"❌ Error testing search endpoint: {e}")
+        return False, None
+
+def test_cities_list():
+    """Test 4: Ověřit město v seznamu měst"""
+    print("\n🏙️ TEST 4: Checking cities list...")
+    
+    try:
+        url = f"{API_BASE}/cities"
+        response = requests.get(url, timeout=30)
+        
+        print(f"Status Code: {response.status_code}")
+        
+        if response.status_code == 200:
+            cities = response.json()
+            print(f"📊 Found {len(cities)} cities")
+            
+            havlickova_borova_found = False
+            for city_data in cities:
+                city_name = city_data.get('city', '')
+                count = city_data.get('count', 0)
+                
+                if 'havlíčkov' in city_name.lower() and 'borov' in city_name.lower():
+                    print(f"✅ Found 'Havlíčkova Borová' in cities list with {count} events")
+                    havlickova_borova_found = True
                     break
             
-            if hdj_source:
-                print("✅ HDJ source found:")
-                print(f"   ID: {hdj_source.get('id')}")
-                print(f"   Name: {hdj_source.get('name')}")
-                print(f"   URL: {hdj_source.get('url')}")
-                print(f"   City: {hdj_source.get('city')}")
-                print(f"   Active: {hdj_source.get('isActive')}")
-                print(f"   Last run: {hdj_source.get('lastRunAt', 'Never')}")
-                print(f"   Last status: {hdj_source.get('lastStatus', 'Unknown')}")
-                print(f"   Events found: {hdj_source.get('eventsFound', 0)}")
+            if havlickova_borova_found:
+                return True, cities
             else:
-                print(f"❌ HDJ source with ID {HDJ_SOURCE_ID} not found")
-                print("Available sources:")
-                for source in sources:
-                    if 'hdj' in source.get('name', '').lower() or 'horácké' in source.get('name', '').lower():
-                        print(f"   - {source.get('name')} (ID: {source.get('id')})")
-                return False
+                print(f"❌ 'Havlíčkova Borová' not found in cities list")
+                print("Available cities:")
+                for city_data in cities[:10]:  # Show first 10 cities
+                    print(f"  - {city_data.get('city', 'N/A')} ({city_data.get('count', 0)} events)")
+                return False, cities
         else:
-            print(f"❌ Failed to get sources: {response.status_code}")
-            return False
+            print(f"❌ API request failed with status {response.status_code}")
+            return False, None
             
-        # 3. Get events count before scraping
-        print("\n3. Getting events count before scraping...")
-        response = requests.get(f"{BASE_URL}/events?city=Jihlava")
-        if response.status_code == 200:
-            events_before = len(response.json())
-            print(f"✅ Events in Jihlava before scraping: {events_before}")
-        else:
-            events_before = 0
-            print(f"⚠️  Could not get events count: {response.status_code}")
-            
-        # 4. Run HDJ scraper
-        print("\n4. Running HDJ scraper...")
-        print("   This may take a while as it scrapes 3 months of data...")
-        start_time = time.time()
-        
-        response = requests.post(
-            f"{BASE_URL}/admin/sources/{HDJ_SOURCE_ID}/run",
-            headers=get_auth_headers()
-        )
-        
-        end_time = time.time()
-        duration = end_time - start_time
-        
-        if response.status_code == 200:
-            result = response.json()
-            events_found = result.get('eventsFound', 0)
-            print(f"✅ HDJ scraper completed successfully!")
-            print(f"   Duration: {duration:.1f} seconds")
-            print(f"   Events found: {events_found}")
-            print(f"   Message: {result.get('message', 'No message')}")
-            
-            if events_found == 0:
-                print("⚠️  WARNING: No events found - this might indicate an issue")
-            elif events_found < 50:
-                print("⚠️  WARNING: Low number of events found - expected ~80-120")
-            elif events_found > 150:
-                print("⚠️  WARNING: High number of events found - might include duplicates")
-            else:
-                print("✅ Event count looks reasonable")
-                
-        else:
-            print(f"❌ HDJ scraper failed: {response.status_code}")
-            try:
-                error_data = response.json()
-                print(f"   Error: {error_data.get('error', 'Unknown error')}")
-            except:
-                print(f"   Response: {response.text}")
-            return False
-            
-        # 5. Verify HDJ events in database
-        print("\n5. Verifying HDJ events in database...")
-        
-        # Get all events from Jihlava
-        response = requests.get(f"{BASE_URL}/events?city=Jihlava")
-        if response.status_code == 200:
-            all_jihlava_events = response.json()
-            events_after = len(all_jihlava_events)
-            print(f"✅ Total events in Jihlava after scraping: {events_after}")
-            print(f"   New events added: {events_after - events_before}")
-            
-            # Filter HDJ events
-            hdj_events = [e for e in all_jihlava_events 
-                         if 'horácké' in e.get('extendedProps', {}).get('description', '').lower() or
-                            'hdj' in str(e.get('url', '')).lower() or
-                            'horácké divadlo' in e.get('title', '').lower()]
-            
-            print(f"   HDJ-related events found: {len(hdj_events)}")
-            
-            if hdj_events:
-                print("\n   Sample HDJ events:")
-                for i, event in enumerate(hdj_events[:5]):  # Show first 5
-                    props = event.get('extendedProps', {})
-                    print(f"   {i+1}. {event.get('title', 'No title')}")
-                    print(f"      Date: {event.get('start', 'No date')}")
-                    print(f"      Venue: {props.get('venueName', 'No venue')}")
-                    print(f"      Category: {props.get('category', 'No category')}")
-                    print(f"      URL: {event.get('url', 'No URL')}")
-                    print()
-        else:
-            print(f"❌ Failed to get events after scraping: {response.status_code}")
-            
-        # 6. Test specific HDJ event data quality
-        print("\n6. Testing HDJ event data quality...")
-        
-        # Get events with HDJ source name
-        response = requests.get(f"{BASE_URL}/events/list?limit=100")
-        if response.status_code == 200:
-            all_events = response.json()
-            hdj_source_events = [e for e in all_events if e.get('sourceName') == 'Horácké divadlo Jihlava']
-            
-            print(f"✅ Events with HDJ source name: {len(hdj_source_events)}")
-            
-            if hdj_source_events:
-                # Check data quality
-                categories_found = set()
-                cities_found = set()
-                venues_found = set()
-                slug_formats = []
-                
-                for event in hdj_source_events[:10]:  # Check first 10
-                    categories_found.add(event.get('category'))
-                    cities_found.add(event.get('city'))
-                    venues_found.add(event.get('venueName'))
-                    
-                    # Check slug format
-                    slug = event.get('slug', '')
-                    if slug:
-                        parts = slug.split('-')
-                        if len(parts) >= 3:
-                            # Should end with 6-character hash
-                            hash_part = parts[-1]
-                            if len(hash_part) == 6:
-                                slug_formats.append("✅ Correct")
-                            else:
-                                slug_formats.append(f"❌ Wrong hash length: {len(hash_part)}")
-                        else:
-                            slug_formats.append("❌ Wrong format")
-                
-                print(f"\n   Data Quality Check:")
-                print(f"   Categories found: {sorted(categories_found)}")
-                print(f"   Cities found: {sorted(cities_found)}")
-                print(f"   Venues found: {sorted(venues_found)}")
-                print(f"   Slug format check: {slug_formats[:5]}")
-                
-                # Verify expected categories
-                expected_categories = {'divadlo', 'hudba', 'pro-deti'}
-                found_categories = categories_found & expected_categories
-                print(f"   Expected categories found: {found_categories}")
-                
-                # Verify all events are in Jihlava
-                if cities_found == {'Jihlava'}:
-                    print("   ✅ All events correctly set to Jihlava")
-                else:
-                    print(f"   ❌ Wrong cities found: {cities_found}")
-                    
-        else:
-            print(f"❌ Failed to get event list: {response.status_code}")
-            
-        # 7. Test date parsing
-        print("\n7. Testing date parsing...")
-        response = requests.get(f"{BASE_URL}/events/list?limit=50")
-        if response.status_code == 200:
-            all_events = response.json()
-            hdj_events = [e for e in all_events if e.get('sourceName') == 'Horácké divadlo Jihlava']
-            
-            future_events = 0
-            past_events = 0
-            invalid_dates = 0
-            now = datetime.now()
-            
-            for event in hdj_events:
-                start_at = event.get('startAt')
-                if start_at:
-                    try:
-                        event_date = datetime.fromisoformat(start_at.replace('Z', '+00:00'))
-                        if event_date > now:
-                            future_events += 1
-                        else:
-                            past_events += 1
-                    except:
-                        invalid_dates += 1
-                else:
-                    invalid_dates += 1
-                    
-            print(f"   Future events: {future_events}")
-            print(f"   Past events: {past_events}")
-            print(f"   Invalid dates: {invalid_dates}")
-            
-            if invalid_dates == 0:
-                print("   ✅ All dates parsed correctly")
-            else:
-                print(f"   ❌ {invalid_dates} events have invalid dates")
-                
-            if past_events > 0:
-                print(f"   ⚠️  {past_events} past events found (should be skipped)")
-        else:
-            print(f"❌ Failed to get events for date testing: {response.status_code}")
-            
-        # 8. Test deduplication
-        print("\n8. Testing deduplication...")
-        print("   Running scraper again to test duplicate prevention...")
-        
-        response = requests.post(
-            f"{BASE_URL}/admin/sources/{HDJ_SOURCE_ID}/run",
-            headers=get_auth_headers()
-        )
-        
-        if response.status_code == 200:
-            result = response.json()
-            second_run_events = result.get('eventsFound', 0)
-            print(f"✅ Second scraper run completed")
-            print(f"   Events found in second run: {second_run_events}")
-            
-            # Get final count
-            response = requests.get(f"{BASE_URL}/events?city=Jihlava")
-            if response.status_code == 200:
-                final_events = len(response.json())
-                print(f"   Final total events in Jihlava: {final_events}")
-                
-                if final_events == events_after:
-                    print("   ✅ No duplicates created - deduplication working")
-                else:
-                    print(f"   ❌ Possible duplicates: {final_events - events_after} new events")
-            else:
-                print("   ⚠️  Could not verify final count")
-        else:
-            print(f"❌ Second scraper run failed: {response.status_code}")
-            
-        print("\n" + "=" * 60)
-        print("🎭 HDJ SCRAPER TEST COMPLETED")
-        return True
-        
     except Exception as e:
-        print(f"❌ Test failed with exception: {str(e)}")
+        print(f"❌ Error checking cities list: {e}")
+        return False, None
+
+def test_date_verification():
+    """Test 5: Ověřit správné datum (kritické!)"""
+    print("\n📅 TEST 5: Verifying correct date for Borovská desítka...")
+    
+    try:
+        # Search for the specific event
+        url = f"{API_BASE}/events"
+        params = {'search': 'borovská desítka'}
+        response = requests.get(url, params=params, timeout=30)
+        
+        if response.status_code == 200:
+            events = response.json()
+            
+            for event in events:
+                title = event.get('title', '')
+                venue = event.get('extendedProps', {}).get('venueName', '')
+                start_date = event.get('start', '')
+                
+                if 'desítka' in title.lower() and 'havlíčkov' in venue.lower():
+                    print(f"📅 Found event: {title}")
+                    print(f"   Venue: {venue}")
+                    print(f"   Start date: {start_date}")
+                    
+                    # Parse the date
+                    try:
+                        if start_date:
+                            # Handle both ISO format and date-only format
+                            if 'T' in start_date:
+                                event_date = datetime.fromisoformat(start_date.replace('Z', '+00:00'))
+                            else:
+                                event_date = datetime.fromisoformat(start_date)
+                            
+                            print(f"   Parsed date: {event_date}")
+                            print(f"   Month: {event_date.month} (should be 7 for July)")
+                            print(f"   Day: {event_date.day} (should be 25)")
+                            print(f"   Year: {event_date.year} (should be 2026)")
+                            
+                            # Check if it's July 25, 2026
+                            if (event_date.year == 2026 and 
+                                event_date.month == 7 and 
+                                event_date.day == 25):
+                                print(f"✅ Date is correct: July 25, 2026")
+                                return True, event_date
+                            else:
+                                print(f"❌ Date is incorrect!")
+                                print(f"   Expected: July 25, 2026 (2026-07-25)")
+                                print(f"   Got: {event_date.strftime('%B %d, %Y')} ({event_date.strftime('%Y-%m-%d')})")
+                                return False, event_date
+                        else:
+                            print(f"❌ No start date found for event")
+                            return False, None
+                            
+                    except Exception as date_error:
+                        print(f"❌ Error parsing date '{start_date}': {date_error}")
+                        return False, None
+            
+            print(f"❌ Borovská desítka event not found")
+            return False, None
+        else:
+            print(f"❌ API request failed with status {response.status_code}")
+            return False, None
+            
+    except Exception as e:
+        print(f"❌ Error verifying date: {e}")
+        return False, None
+
+def test_slug_format():
+    """Test 6: Ověřit slug formát"""
+    print("\n🔗 TEST 6: Verifying slug format...")
+    
+    try:
+        # Search for Borovská desítka
+        url = f"{API_BASE}/events"
+        params = {'search': 'borovská desítka'}
+        response = requests.get(url, params=params, timeout=30)
+        
+        if response.status_code == 200:
+            events = response.json()
+            
+            for event in events:
+                title = event.get('title', '')
+                venue = event.get('extendedProps', {}).get('venueName', '')
+                slug = event.get('extendedProps', {}).get('slug', '')
+                
+                if 'desítka' in title.lower() and 'havlíčkov' in venue.lower():
+                    print(f"🔗 Found event slug: {slug}")
+                    
+                    # Check slug format: {nazev}-{nazev}-{dd}-{mm}-{yyyy}-{hash6}
+                    parts = slug.split('-')
+                    if len(parts) >= 6:  # borovska-desitka-25-07-2026-hash6
+                        # Extract date parts (last 4 parts: dd-mm-yyyy-hash)
+                        try:
+                            day = parts[-4]
+                            month = parts[-3] 
+                            year = parts[-2]
+                            hash_part = parts[-1]
+                            
+                            print(f"   Day: {day}")
+                            print(f"   Month: {month}")
+                            print(f"   Year: {year}")
+                            print(f"   Hash: {hash_part}")
+                            
+                            # Verify format
+                            if (day == "25" and month == "07" and year == "2026" and 
+                                len(hash_part) == 6):
+                                print(f"✅ Slug format is correct: {slug}")
+                                return True, slug
+                            else:
+                                print(f"❌ Slug format is incorrect")
+                                return False, slug
+                                
+                        except Exception as parse_error:
+                            print(f"❌ Error parsing slug: {parse_error}")
+                            return False, slug
+                    else:
+                        print(f"❌ Slug doesn't have expected number of parts: {len(parts)}")
+                        return False, slug
+            
+            print(f"❌ Borovská desítka event not found for slug verification")
+            return False, None
+        else:
+            print(f"❌ API request failed with status {response.status_code}")
+            return False, None
+            
+    except Exception as e:
+        print(f"❌ Error verifying slug format: {e}")
+        return False, None
+
+def main():
+    """Run all tests"""
+    print("🏃‍♂️ BĚŽECKÉ ZÁVODY VYSOČINA SCRAPER TEST")
+    print("=" * 50)
+    
+    results = {}
+    
+    # Test 1: Run scraper
+    success, events_count = test_scraper_run()
+    results['scraper_run'] = {'success': success, 'events_count': events_count}
+    
+    # Wait a bit for data to be processed
+    if success:
+        print("\n⏳ Waiting 5 seconds for data to be processed...")
+        time.sleep(5)
+    
+    # Test 2: Check Borovská desítka in DB
+    success, event_data = test_borovska_desitka_in_db()
+    results['borovska_in_db'] = {'success': success, 'event_data': event_data}
+    
+    # Test 3: API search endpoint
+    success, search_results = test_api_search_endpoint()
+    results['api_search'] = {'success': success, 'results_count': len(search_results) if search_results else 0}
+    
+    # Test 4: Cities list
+    success, cities_data = test_cities_list()
+    results['cities_list'] = {'success': success, 'cities_count': len(cities_data) if cities_data else 0}
+    
+    # Test 5: Date verification
+    success, date_data = test_date_verification()
+    results['date_verification'] = {'success': success, 'date': str(date_data) if date_data else None}
+    
+    # Test 6: Slug format
+    success, slug_data = test_slug_format()
+    results['slug_format'] = {'success': success, 'slug': slug_data}
+    
+    # Summary
+    print("\n" + "=" * 50)
+    print("📊 TEST SUMMARY")
+    print("=" * 50)
+    
+    total_tests = len(results)
+    passed_tests = sum(1 for r in results.values() if r['success'])
+    
+    for test_name, result in results.items():
+        status = "✅ PASS" if result['success'] else "❌ FAIL"
+        print(f"{test_name}: {status}")
+    
+    print(f"\n🎯 OVERALL RESULT: {passed_tests}/{total_tests} tests passed")
+    
+    if passed_tests == total_tests:
+        print("🎉 ALL TESTS PASSED! Běžecké závody scraper is working correctly.")
+        return True
+    else:
+        print("⚠️  SOME TESTS FAILED! Check the issues above.")
         return False
 
 if __name__ == "__main__":
-    success = test_hdj_scraper()
-    if success:
-        print("✅ All tests completed successfully!")
-    else:
-        print("❌ Some tests failed!")
+    main()

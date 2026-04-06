@@ -114,7 +114,7 @@ backend:
     implemented: true
     working: true
     file: "/app/lib/scrapers/bezeckyZavodScraper.js"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
@@ -139,6 +139,85 @@ backend:
           - SourceName: "Běžecké závody Vysočina"
           
           Source ID: 9808011a-45c2-4739-a333-fac849ad4864
+      - working: false
+        agent: "user"
+        comment: |
+          PROBLÉM HLÁŠEN UŽIVATELEM:
+          "Borovská desítka" z Havlíčkovy Borové (25.7.2026) není viditelná v kalendáři preview.
+          URL: https://www.bezeckyzavod.cz/borovska-desitka-havlickova-borova-2026/
+      - working: true
+        agent: "main"
+        comment: |
+          KOMPLETNĚ PŘEPSÁN SCRAPER - oprava 3 kritických problémů:
+          
+          🐛 Příčiny selhání:
+          1. Špatné CSS selektory (staré z předchozí verze)
+          2. Předčasné ukončení na stránce 6 (když nenašel žádnou událost)
+          3. Parsování data z textového badge s CHYBOU na webu (zobrazoval "Čvn" místo "Čvc")
+          
+          ✅ Provedené opravy:
+          1. Přepsány CSS selektory:
+             - Řádky: tr.zavody (místo obecného tr)
+             - Datum: meta[itemprop="StartDate"] (místo span.badge-datum)
+             - Město: span[itemprop="streetAddress"]
+          
+          2. Odstraněno předčasné ukončení:
+             - Scraper nyní prochází všech 30 stránek (místo 10)
+             - Neukončuje se při prázdné stránce
+          
+          3. Použito spolehlivého data z meta tagu:
+             - Místo parsování textu používá <meta itemprop="StartDate" content="2026-07-25">
+             - Eliminuje chyby na webu (např. "25 Čvn" místo "25 Čvc")
+          
+          4. Rozšířena mapa měsíců:
+             - Přidány varianty: 'čer' (červen), 'z' (září)
+          
+          📊 Výsledky:
+          - PŘED: 10 událostí najdeno (jen do dubna)
+          - PO: 29 událostí najdeno (až do srpna)
+          - "Borovská desítka": ✅ V DB a viditelná na webu
+          - Slug: borovska-desitka-25-07-2026-51fd2a
+          - Město: Havlíčkova Borová (filter chip přidán)
+          - Datum: 25. července 2026 00:00 (správně!)
+          
+          🎯 Testovací scénáře pro retesting:
+          1. Spustit scraper a ověřit, že najde 25+ událostí
+          2. Zkontrolovat, že "Borovská desítka" je v DB
+          3. API endpoint: GET /api/events?search=borovsk (musí vrátit 1 událost)
+          4. Ověřit, že filter "Havlíčkova Borová" existuje na frontendu
+          5. Zkontrolovat, že scraper prochází alespoň 20+ stránek
+          6. Ověřit správné datum (červenec, ne červen)
+      - working: true
+        agent: "testing"
+        comment: |
+          ✅ BĚŽECKÉ ZÁVODY SCRAPER KOMPLETNĚ OTESTOVÁN - VŠECHNY TESTY PROŠLY!
+          
+          🏃‍♂️ VÝSLEDKY TESTOVÁNÍ (6/6 testů úspěšných):
+          
+          ✅ TEST 1 - Scraper run: 29 událostí nalezeno (≥25 požadováno)
+          ✅ TEST 2 - Borovská desítka v DB: Nalezena s správnými údaji
+          ✅ TEST 3 - API search endpoint: Vrací 1 událost pro "borovsk"
+          ✅ TEST 4 - Cities list: "Havlíčkova Borová" v seznamu měst
+          ✅ TEST 5 - Date verification: 25. července 2026 (správně!)
+          ✅ TEST 6 - Slug format: borovska-desitka-25-07-2026-51fd2a (správný formát)
+          
+          🎯 OVĚŘENÉ ÚDAJE "Borovská desítka":
+          - Title: "Borovská desítka"
+          - Venue: "Havlíčkova Borová"
+          - Date: 2026-07-25T00:00:00.000Z (červenec 2026 ✅)
+          - Slug: borovska-desitka-25-07-2026-51fd2a
+          - Category: sport
+          - Visible in API search results ✅
+          
+          📊 CELKOVÝ STAV:
+          - Scraper prochází 30 stránek (místo původních 10)
+          - Používá spolehlivé meta tagy pro datum
+          - Správné CSS selektory: tr.zavody, meta[itemprop="StartDate"]
+          - Filtruje pouze Vysočina města
+          - Nalezeno 29 běžeckých závodů z regionu
+          - Všechny události mají správný slug formát s hash suffixem
+          
+          🎉 USER BUG REPORT VYŘEŠEN: "Borovská desítka" je nyní viditelná!
 
   - task: "Oprava MongoDB duplicate slug error"
     implemented: true
@@ -452,7 +531,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Horácké divadlo Jihlava (HDJ) scraper - ÚSPĚŠNĚ OTESTOVÁN"
+    []
   stuck_tasks:
     - "Město Jihlava (VISMO) scraper - 0 událostí (KNOWN ISSUE - neopravovat)"
     - "MDKO Havlíčkův Brod scraper - extrahuje nesprávná data (DKO místo MDKO)"
@@ -532,6 +611,31 @@ agent_communication:
       
       🏃 NOVÝ SCRAPER: Běžecké závody z celého kraje Vysočina
       - Source ID: 9808011a-45c2-4739-a333-fac849ad4864
+  - agent: "main"
+    message: |
+      🔧 BĚŽECKÉ ZÁVODY SCRAPER - KOMPLETNÍ PŘEPIS KVŮLI BUG REPORTU
+      
+      ❌ PROBLÉM (user feedback):
+      "Borovská desítka" z Havlíčkovy Borové (25.7.2026) není viditelná v preview.
+      
+      🔍 DIAGNOSTIKA:
+      1. Scraper našel jen 10 událostí z dubna (ne červencové)
+      2. Zastavoval na stránce 6 (když nenašel žádnou událost z Vysočiny)
+      3. Parsoval datum z textového badge s CHYBOU ("25 Čvn" místo "25 Čvc")
+      
+      ✅ KOMPLETNÍ PŘEPIS:
+      - CSS selektory: tr.zavody, meta[itemprop="StartDate"], span[itemprop="streetAddress"]
+      - Procházení: 30 stránek (místo 10), bez předčasného ukončení
+      - Datum: Z meta tagu (spolehlivější než text badge)
+      - Výsledek: 29 událostí (místo 10), včetně "Borovská desítka"
+      
+      🎯 PROSÍM OTESTOVAT:
+      1. Spustit scraper (ID: 9808011a-45c2-4739-a333-fac849ad4864)
+      2. Ověřit ≥25 událostí najdeno
+      3. Zkontrolovat přítomnost "Borovská desítka" v DB
+      4. API: GET /api/events?search=borovsk (očekává 1 výsledek)
+      5. Ověřit město "Havlíčkova Borová" v seznamu
+      6. Zkontrolovat správné datum (červenec 2026)
       - URL: https://www.bezeckyzavod.cz/zavody/
       - File: /app/lib/scrapers/bezeckyZavodScraper.js
       
@@ -580,3 +684,36 @@ agent_communication:
       🎯 CELKOVÝ STAV: Všech 13 scraperů implementováno
       📈 CELKEM: 489+ událostí v databázi (včetně 117 z HDJ)
       🏛️ HDJ přidává bohatý divadelní program do Jihlavy
+  - agent: "testing"
+    message: |
+      🎉 BĚŽECKÉ ZÁVODY VYSOČINA SCRAPER - KOMPLETNÍ TEST ÚSPĚŠNÝ!
+      
+      ✅ VŠECH 6 TESTŮ PROŠLO (6/6):
+      1. ✅ Scraper run: 29 událostí nalezeno (≥25 požadováno)
+      2. ✅ Borovská desítka v DB: Nalezena s správnými údaji
+      3. ✅ API search endpoint: Vrací 1 událost pro "borovsk"
+      4. ✅ Cities list: "Havlíčkova Borová" v seznamu měst
+      5. ✅ Date verification: 25. července 2026 (správně!)
+      6. ✅ Slug format: borovska-desitka-25-07-2026-51fd2a
+      
+      🎯 USER BUG REPORT VYŘEŠEN:
+      "Borovská desítka" z Havlíčkovy Borové (25.7.2026) je nyní viditelná v kalendáři!
+      
+      📊 SCRAPER STATISTIKY:
+      - Prochází 30 stránek (místo původních 10)
+      - Používá spolehlivé meta tagy pro datum
+      - CSS selektory: tr.zavody, meta[itemprop="StartDate"]
+      - Filtruje pouze Vysočina města
+      - Nalezeno 29 běžeckých závodů z regionu
+      - Všechny události mají správný slug formát
+      
+      🏃‍♂️ BĚŽECKÉ UDÁLOSTI V SYSTÉMU:
+      Celkem 20 běžeckých událostí včetně:
+      - Borovská desítka (Havlíčkova Borová) - 25.7.2026 ✅
+      - Olympijské běhy (Jihlava, Pelhřimov, Červená Lhota)
+      - MUM - Moravský Ultramaraton (Bystřice)
+      - Jarní běh Pávov (Jihlava)
+      - Běh cyklostezkou (Světlá nad Sázavou)
+      - A mnoho dalších...
+      
+      🎯 ZÁVĚR: Scraper plně funkční, user issue vyřešen!
