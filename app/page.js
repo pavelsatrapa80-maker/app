@@ -209,7 +209,7 @@ export default function HomePage() {
               <Calendar className="h-6 w-6 md:h-8 md:w-8 text-blue-600 flex-shrink-0" />
               <div>
                 <h1 className="text-lg md:text-2xl font-bold text-gray-900">Akce Vysočina</h1>
-                <p className="text-xs md:text-sm text-gray-600">Co se děje?</p>
+                <p className="text-xs md:text-sm text-gray-600">Kam vyrazit na Vysočině?</p>
               </div>
             </div>
             
