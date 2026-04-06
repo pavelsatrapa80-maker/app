@@ -58,6 +58,7 @@ export default function HomePage() {
   const [isSearching, setIsSearching] = useState(false);
   const [cities, setCities] = useState([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [showCategoryFilters, setShowCategoryFilters] = useState(false); // Kolaps pro kategorie
   const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
 
   // Načíst akce
@@ -276,10 +277,10 @@ export default function HomePage() {
                     </CardTitle>
                   </div>
                   
-                  {/* Filtr měst - Multi-select čipy */}
+                  {/* Filtr měst - Horizontální scrollovatelný seznam */}
                   <div className="w-full">
-                    <div className="flex items-center gap-2 mb-3">
-                      <MapPin className="h-4 w-4 text-gray-500" />
+                    <div className="flex items-center gap-2 mb-2">
+                      <MapPin className="h-4 w-4 text-gray-500 flex-shrink-0" />
                       <span className="text-sm font-medium text-gray-700">
                         Města
                         {selectedCities.length > 0 && (
@@ -289,81 +290,102 @@ export default function HomePage() {
                         )}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {/* Speciální čip "Všechna města" */}
-                      <Badge
-                        onClick={() => setSelectedCities([])}
-                        className={`cursor-pointer px-3 py-2 text-xs md:text-sm transition-all ${
-                          selectedCities.length === 0
-                            ? 'bg-primary text-primary-foreground shadow-md'
-                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                        }`}
-                      >
-                        Všechna města
-                      </Badge>
-                      
-                      {/* Čipy pro jednotlivá města - seřazené abecedně */}
-                      {cities
-                        .sort((a, b) => a.city.localeCompare(b.city, 'cs'))
-                        .map((city) => {
-                          const isSelected = selectedCities.includes(city.city);
-                          return (
-                            <Badge
-                              key={city.city}
-                              onClick={() => toggleCity(city.city)}
-                              className={`cursor-pointer px-3 py-2 text-xs md:text-sm transition-all ${
-                                isSelected
-                                  ? 'bg-primary text-primary-foreground shadow-md'
-                                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                              }`}
-                            >
-                              {city.city} ({city.count})
-                              {isSelected && ' ✕'}
-                            </Badge>
-                          );
-                        })}
+                    
+                    {/* Horizontální scrollovatelný kontejner */}
+                    <div className="relative -mx-4 px-4 md:mx-0 md:px-0">
+                      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory">
+                        {/* Speciální čip "Všechna města" */}
+                        <Badge
+                          onClick={() => setSelectedCities([])}
+                          className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap flex-shrink-0 snap-start transition-all ${
+                            selectedCities.length === 0
+                              ? 'bg-primary text-primary-foreground shadow-md'
+                              : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                          }`}
+                        >
+                          Všechna města
+                        </Badge>
+                        
+                        {/* Čipy pro jednotlivá města - seřazené abecedně */}
+                        {cities
+                          .sort((a, b) => a.city.localeCompare(b.city, 'cs'))
+                          .map((city) => {
+                            const isSelected = selectedCities.includes(city.city);
+                            return (
+                              <Badge
+                                key={city.city}
+                                onClick={() => toggleCity(city.city)}
+                                className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap flex-shrink-0 snap-start transition-all ${
+                                  isSelected
+                                    ? 'bg-primary text-primary-foreground shadow-md'
+                                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                                }`}
+                              >
+                                {city.city} ({city.count})
+                                {isSelected && ' ✕'}
+                              </Badge>
+                            );
+                          })}
+                      </div>
                     </div>
                   </div>
                 </div>
                 
-                {/* Kategorie checkboxy - Mobile optimized */}
-                <div className="mt-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Filter className="h-4 w-4 text-gray-500" />
-                    <span className="text-sm font-medium text-gray-700">
-                      Kategorie
+                {/* Kategorie - Kolapsibilní sekce */}
+                <div className="mt-4 border-t pt-4">
+                  <button
+                    onClick={() => setShowCategoryFilters(!showCategoryFilters)}
+                    className="flex items-center justify-between w-full text-left group"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Filter className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm font-medium text-gray-700">
+                        Kategorie
+                        {selectedCategories.length > 0 && (
+                          <span className="ml-2 text-blue-600">
+                            ({selectedCategories.length})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
                       {selectedCategories.length > 0 && (
-                        <span className="ml-2 text-blue-600">
-                          ({selectedCategories.length})
-                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedCategories([]);
+                          }}
+                          className="h-7 text-xs hover:bg-red-100 hover:text-red-600"
+                        >
+                          Zrušit
+                        </Button>
                       )}
-                    </span>
-                    {selectedCategories.length > 0 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSelectedCategories([])}
-                        className="ml-auto h-7 text-xs"
-                      >
-                        Zrušit
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
-                      <button
-                        key={cat.value}
-                        onClick={() => toggleCategory(cat.value)}
-                        className={`px-3 py-2 rounded-full text-xs md:text-sm font-medium transition-all ${
-                          selectedCategories.includes(cat.value)
-                            ? `${cat.color} text-white shadow-md`
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
-                        }`}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                  </div>
+                      <span className={`text-gray-400 transition-transform ${showCategoryFilters ? 'rotate-180' : ''}`}>
+                        ▼
+                      </span>
+                    </div>
+                  </button>
+                  
+                  {/* Kategorie checkboxy - zobrazí se po kliknutí */}
+                  {showCategoryFilters && (
+                    <div className="mt-3 flex flex-wrap gap-2 animate-in slide-in-from-top-2 duration-200">
+                      {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
+                        <button
+                          key={cat.value}
+                          onClick={() => toggleCategory(cat.value)}
+                          className={`px-3 py-2 rounded-full text-xs md:text-sm font-medium transition-all ${
+                            selectedCategories.includes(cat.value)
+                              ? `${cat.color} text-white shadow-md`
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
+                          }`}
+                        >
+                          {cat.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="p-2 md:p-6">
