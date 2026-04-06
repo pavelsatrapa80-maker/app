@@ -63,18 +63,43 @@ export default function HomePage() {
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
 
-  // Pull-to-refresh handler
+  // Pull-to-refresh handler - neměňte loading state, aby se kalendář neresetoval
   const handleRefresh = async () => {
     if (isRefreshing) return;
     
     setIsRefreshing(true);
     try {
-      // Obnovíme data s aktuálními filtry
-      await Promise.all([
-        fetchEvents(selectedCategories, selectedCities, searchQuery),
-        fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery),
-        fetchCities()
+      // Obnovíme data s aktuálními filtry BEZ změny loading state
+      const params = new URLSearchParams();
+      
+      if (selectedCategories.length > 0) {
+        params.append('category', selectedCategories.join(','));
+      }
+      
+      if (selectedCities.length > 0) {
+        params.append('cities', selectedCities.join(','));
+      }
+      
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
+      }
+      
+      // Načteme data bez změny loading state
+      const [eventsRes, upcomingRes, citiesRes] = await Promise.all([
+        fetch(`/api/events?${params.toString()}`),
+        fetch(`/api/events/upcoming?limit=6&${params.toString()}`),
+        fetch('/api/cities')
       ]);
+      
+      const eventsData = await eventsRes.json();
+      const upcomingData = await upcomingRes.json();
+      const citiesData = await citiesRes.json();
+      
+      // Aktualizujeme data bez triggeru loading state
+      setEvents(eventsData);
+      setUpcomingEvents(upcomingData);
+      setCities(citiesData);
+      
     } catch (error) {
       console.error('Error refreshing:', error);
     } finally {
