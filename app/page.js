@@ -558,6 +558,11 @@ export default function HomePage() {
                     }}
                     dayMaxEvents={3}
                     moreLinkText="více"
+                    validRange={{
+                      start: new Date().toISOString().split('T')[0] // Začátek = dnes
+                    }}
+                    showNonCurrentDates={false}
+                    fixedWeekCount={false}
                   />
                 )}
               </CardContent>

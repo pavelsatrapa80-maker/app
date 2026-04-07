@@ -78,6 +78,7 @@ async function handleRoute(request, { params }) {
 
       const query = {
         status: 'active',
+        startAt: { $gte: new Date() } // Pouze budoucí události (od dnešního dne)
       };
 
       if (from) {
