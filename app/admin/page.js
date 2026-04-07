@@ -761,42 +761,43 @@ export default function AdminPage() {
                       />
                     </div>
                   
-                  {/* Fotka události */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium mb-2">
-                      Fotka události (max 300KB)
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      disabled={uploadingImage}
-                      className="w-full px-3 py-2 border rounded-lg"
-                    />
-                    {uploadingImage && (
-                      <p className="text-sm text-gray-500 mt-1">Zpracovávám obrázek...</p>
-                    )}
-                    
-                    {/* Náhled obrázku */}
-                    {imagePreview && (
-                      <div className="mt-3">
-                        <img 
-                          src={imagePreview} 
-                          alt="Náhled" 
-                          className="max-w-xs max-h-48 rounded-lg border"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setImagePreview(null);
-                            setNewEvent({ ...newEvent, imageUrl: '' });
-                          }}
-                          className="text-sm text-red-600 hover:underline mt-2"
-                        >
-                          Odstranit obrázek
-                        </button>
-                      </div>
-                    )}
+                    {/* Fotka události */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Fotka události (max 300KB)
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        disabled={uploadingImage}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      />
+                      {uploadingImage && (
+                        <p className="text-sm text-gray-500 mt-1">Zpracovávám obrázek...</p>
+                      )}
+                      
+                      {/* Náhled obrázku */}
+                      {imagePreview && (
+                        <div className="mt-3">
+                          <img 
+                            src={imagePreview} 
+                            alt="Náhled" 
+                            className="max-w-xs max-h-48 rounded-lg border"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setImagePreview(null);
+                              setNewEvent({ ...newEvent, imageUrl: '' });
+                            }}
+                            className="text-sm text-red-600 hover:underline mt-2"
+                          >
+                            Odstranit obrázek
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
                 
