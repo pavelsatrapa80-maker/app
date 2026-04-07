@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import imageCompression from 'browser-image-compression';
 import { Calendar, Database, RefreshCw, Settings, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,9 +27,47 @@ export default function AdminPage() {
     category: 'kultura',
     description: '',
     venueName: '',
-    sourceUrl: ''
+    sourceUrl: '',
+    imageUrl: '' // Nové pole pro obrázek
   });
   const [addingEvent, setAddingEvent] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
+
+  // Komprese a nahrání obrázku
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      // Komprese obrázku na max 300KB
+      const options = {
+        maxSizeMB: 0.3, // 300KB
+        maxWidthOrHeight: 1200,
+        useWebWorker: true,
+        fileType: 'image/jpeg'
+      };
+      
+      const compressedFile = await imageCompression(file, options);
+      
+      // Vytvoření base64 náhledu
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result;
+        setImagePreview(base64String);
+        setNewEvent({ ...newEvent, imageUrl: base64String });
+      };
+      reader.readAsDataURL(compressedFile);
+      
+      console.log(`Original: ${(file.size / 1024).toFixed(2)}KB → Compressed: ${(compressedFile.size / 1024).toFixed(2)}KB`);
+    } catch (error) {
+      console.error('Image compression error:', error);
+      alert('Chyba při zpracování obrázku');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
 
   // Basic Auth credentials
   const [credentials, setCredentials] = useState(null);
@@ -223,8 +262,10 @@ export default function AdminPage() {
         category: 'kultura',
         description: '',
         venueName: '',
-        sourceUrl: ''
+        sourceUrl: '',
+        imageUrl: ''
       });
+      setImagePreview(null);
       setShowAddEventForm(false);
       
       // Refresh stats
@@ -471,6 +512,44 @@ export default function AdminPage() {
                       className="w-full px-3 py-2 border rounded-lg"
                       placeholder="https://..."
                     />
+                  </div>
+                  
+                  {/* Fotka události */}
+                  <div className="md:col-span-2">
+                    <label className="block text-sm font-medium mb-2">
+                      Fotka události (max 300KB)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      disabled={uploadingImage}
+                      className="w-full px-3 py-2 border rounded-lg"
+                    />
+                    {uploadingImage && (
+                      <p className="text-sm text-gray-500 mt-1">Zpracovávám obrázek...</p>
+                    )}
+                    
+                    {/* Náhled obrázku */}
+                    {imagePreview && (
+                      <div className="mt-3">
+                        <img 
+                          src={imagePreview} 
+                          alt="Náhled" 
+                          className="max-w-xs max-h-48 rounded-lg border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImagePreview(null);
+                            setNewEvent({ ...newEvent, imageUrl: '' });
+                          }}
+                          className="text-sm text-red-600 hover:underline mt-2"
+                        >
+                          Odstranit obrázek
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
                 

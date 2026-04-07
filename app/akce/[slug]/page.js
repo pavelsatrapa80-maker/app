@@ -198,51 +198,6 @@ export default function EventDetailPage() {
                 </div>
               )}
 
-              {/* Organizer Info */}
-              {(event.organizerName || event.organizerEmail || event.organizerPhone || event.organizerWeb) && (
-                <>
-                  <Separator />
-                  <div>
-                    <h3 className="text-lg font-semibold mb-4">Pořadatel</h3>
-                    <div className="space-y-3">
-                      {event.organizerName && (
-                        <div className="flex items-center gap-3">
-                          <Building2 className="h-4 w-4 text-gray-500" />
-                          <span>{event.organizerName}</span>
-                        </div>
-                      )}
-                      
-                      {event.organizerEmail && (
-                        <div className="flex items-center gap-3">
-                          <Mail className="h-4 w-4 text-gray-500" />
-                          <a href={`mailto:${event.organizerEmail}`} className="text-blue-600 hover:underline">
-                            {event.organizerEmail}
-                          </a>
-                        </div>
-                      )}
-                      
-                      {event.organizerPhone && (
-                        <div className="flex items-center gap-3">
-                          <Phone className="h-4 w-4 text-gray-500" />
-                          <a href={`tel:${event.organizerPhone}`} className="text-blue-600 hover:underline">
-                            {event.organizerPhone}
-                          </a>
-                        </div>
-                      )}
-                      
-                      {event.organizerWeb && (
-                        <div className="flex items-center gap-3">
-                          <Globe className="h-4 w-4 text-gray-500" />
-                          <a href={event.organizerWeb} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
-                            {event.organizerWeb}
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-
               {/* Actions */}
               <Separator />
               

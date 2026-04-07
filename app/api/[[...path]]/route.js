@@ -439,7 +439,7 @@ async function handleRoute(request, { params }) {
 
       try {
         const body = await request.json();
-        const { title, startDate, startTime, city, category, description, venueName, sourceUrl } = body;
+        const { title, startDate, startTime, city, category, description, venueName, sourceUrl, imageUrl } = body;
 
         // Validace
         if (!title || !startDate || !startTime || !city || !category) {
@@ -476,6 +476,7 @@ async function handleRoute(request, { params }) {
           venueName: venueName || city,
           city,
           sourceUrl: sourceUrl || '',
+          imageUrl: imageUrl || '', // Přidáno pole pro obrázek
           sourceType: 'MANUAL',
           sourceName: 'Admin (manuální)',
           category,
