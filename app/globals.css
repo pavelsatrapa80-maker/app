@@ -214,7 +214,11 @@ code {
   display: none !important;
 }
 
-/* Hide entire row if it contains only disabled days without dates */
-.fc-daygrid-body tr:has(.fc-day-disabled):not(:has([data-date])) {
+/* Hide entire row if ALL days in it are disabled */
+.fc-daygrid-body tr:not(:has(.fc-daygrid-day:not(.fc-day-disabled))) {
   display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
 }
