@@ -559,7 +559,16 @@ export default function HomePage() {
                     dayMaxEvents={3}
                     moreLinkText="více"
                     validRange={{
-                      start: new Date().toISOString().split('T')[0] // Začátek = dnes
+                      start: (() => {
+                        // Začátek aktuálního týdne (pondělí)
+                        const today = new Date();
+                        const dayOfWeek = today.getDay(); // 0 = neděle, 1 = pondělí, ...
+                        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Pokud je neděle, jdi -6 dní, jinak k pondělí
+                        const monday = new Date(today);
+                        monday.setDate(today.getDate() + diff);
+                        monday.setHours(0, 0, 0, 0);
+                        return monday.toISOString().split('T')[0];
+                      })()
                     }}
                     showNonCurrentDates={false}
                     fixedWeekCount={false}
