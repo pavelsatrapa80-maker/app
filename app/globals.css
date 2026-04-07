@@ -194,3 +194,13 @@ code {
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* Hide days from previous week (disabled days outside validRange) */
+.fc-day-disabled {
+  display: none !important;
+}
+
+/* Hide entire row if it contains only disabled days without dates */
+.fc-daygrid-body tr:has(.fc-day-disabled):not(:has([data-date])) {
+  display: none !important;
+}
