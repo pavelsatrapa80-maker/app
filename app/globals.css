@@ -174,3 +174,31 @@ code {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
 }
+
+/* Minimize past/disabled days in calendar */
+.fc .fc-day-disabled,
+.fc .fc-day-past {
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  background-color: #f5f5f5 !important;
+}
+
+.fc .fc-daygrid-day.fc-day-disabled .fc-daygrid-day-frame,
+.fc .fc-daygrid-day.fc-day-past .fc-daygrid-day-frame {
+  min-height: 30px !important;
+  height: 30px !important;
+}
+
+/* Hide event content in disabled days */
+.fc .fc-day-disabled .fc-daygrid-day-events,
+.fc .fc-day-past .fc-daygrid-day-events {
+  display: none !important;
+}
+
+/* Make day number smaller in disabled days */
+.fc .fc-day-disabled .fc-daygrid-day-top,
+.fc .fc-day-past .fc-daygrid-day-top {
+  font-size: 0.7rem;
+  opacity: 0.4;
+}
