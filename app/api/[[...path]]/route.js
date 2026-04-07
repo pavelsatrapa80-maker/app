@@ -354,7 +354,7 @@ async function handleRoute(request, { params }) {
         if (source.type === 'SCRAPER') {
           // Rozhodnutí podle URL zdroje
           if (source.url.includes('tic.muhb.cz')) {
-            count = await runTicScraper(source, 3);
+            count = await runTicScraper(source, 15); // Zvýšeno z 3 na 15 pro pokrytí ~60 dní
           } else if (source.url.includes('kudyznudy.cz')) {
             count = await runKudyznudyScraper(source);
           } else if (source.url.includes('kkvysociny.cz')) {
