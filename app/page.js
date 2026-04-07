@@ -573,8 +573,6 @@ export default function HomePage() {
                         return monday.toISOString().split('T')[0];
                       })()
                     }}
-                    showNonCurrentDates={false}
-                    fixedWeekCount={false}
                   />
                 )}
               </CardContent>
