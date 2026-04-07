@@ -439,7 +439,15 @@ async function handleRoute(request, { params }) {
 
       try {
         const body = await request.json();
-        const { title, startDate, startTime, city, category, description, venueName, sourceUrl, imageUrl } = body;
+        const { 
+          title, startDate, startTime, endDate, endTime, isAllDay,
+          city, venueName, address, isOnline,
+          category, description, 
+          price, currency, ticketUrl,
+          sourceUrl, imageUrl,
+          organizerName, organizerEmail, organizerPhone, organizerWeb,
+          status
+        } = body;
 
         // Validace
         if (!title || !startDate || !startTime || !city || !category) {
@@ -449,16 +457,28 @@ async function handleRoute(request, { params }) {
           ));
         }
 
-        // Vytvoření Date objektu
+        // Vytvoření Date objektu pro začátek
         const [year, month, day] = startDate.split('-').map(Number);
         const [hours, minutes] = startTime.split(':').map(Number);
         const startAt = new Date(year, month - 1, day, hours, minutes, 0, 0);
 
         if (isNaN(startAt.getTime())) {
           return handleCORS(NextResponse.json(
-            { error: 'Neplatné datum nebo čas' },
+            { error: 'Neplatné datum nebo čas začátku' },
             { status: 400 }
           ));
+        }
+
+        // Vytvoření Date objektu pro konec (volitelné)
+        let endAt = startAt;
+        if (endDate && endTime) {
+          const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
+          const [endHours, endMinutes] = endTime.split(':').map(Number);
+          endAt = new Date(endYear, endMonth - 1, endDay, endHours, endMinutes, 0, 0);
+          
+          if (isNaN(endAt.getTime())) {
+            endAt = startAt; // Fallback na startAt pokud je endAt neplatný
+          }
         }
 
         // Vytvoření události
@@ -471,19 +491,26 @@ async function handleRoute(request, { params }) {
           slug,
           description: description || `${title} v ${city}`,
           startAt,
-          endAt: startAt, // Stejné jako startAt
-          isAllDay: false,
+          endAt,
+          isAllDay: isAllDay || false,
           venueName: venueName || city,
+          address: address || '',
           city,
+          isOnline: isOnline || false,
+          price: price ? parseFloat(price) : null,
+          currency: currency || 'CZK',
+          ticketUrl: ticketUrl || '',
           sourceUrl: sourceUrl || '',
-          imageUrl: imageUrl || '', // Přidáno pole pro obrázek
+          imageUrl: imageUrl || '',
           sourceType: 'MANUAL',
           sourceName: 'Admin (manuální)',
           category,
-          organizerName: 'Admin',
-          organizerWeb: '',
+          organizerName: organizerName || 'Admin',
+          organizerEmail: organizerEmail || '',
+          organizerPhone: organizerPhone || '',
+          organizerWeb: organizerWeb || '',
           hash,
-          status: 'active',
+          status: status || 'active',
         };
 
         // Zkontroluj, jestli už událost existuje

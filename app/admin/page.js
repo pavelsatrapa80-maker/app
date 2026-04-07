@@ -23,12 +23,25 @@ export default function AdminPage() {
     title: '',
     startDate: '',
     startTime: '17:00',
+    endDate: '',
+    endTime: '',
+    isAllDay: false,
     city: 'Havlíčkův Brod',
+    venueName: '',
+    address: '',
+    isOnline: false,
     category: 'kultura',
     description: '',
-    venueName: '',
+    price: '',
+    currency: 'CZK',
+    ticketUrl: '',
     sourceUrl: '',
-    imageUrl: '' // Nové pole pro obrázek
+    imageUrl: '',
+    organizerName: '',
+    organizerEmail: '',
+    organizerPhone: '',
+    organizerWeb: '',
+    status: 'active'
   });
   const [addingEvent, setAddingEvent] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -258,12 +271,25 @@ export default function AdminPage() {
         title: '',
         startDate: '',
         startTime: '17:00',
+        endDate: '',
+        endTime: '',
+        isAllDay: false,
         city: 'Havlíčkův Brod',
+        venueName: '',
+        address: '',
+        isOnline: false,
         category: 'kultura',
         description: '',
-        venueName: '',
+        price: '',
+        currency: 'CZK',
+        ticketUrl: '',
         sourceUrl: '',
-        imageUrl: ''
+        imageUrl: '',
+        organizerName: '',
+        organizerEmail: '',
+        organizerPhone: '',
+        organizerWeb: '',
+        status: 'active'
       });
       setImagePreview(null);
       setShowAddEventForm(false);
@@ -379,140 +405,361 @@ export default function AdminPage() {
           
           {showAddEventForm && (
             <CardContent>
-              <form onSubmit={handleAddEvent} className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  {/* Název události */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium mb-2">
-                      Název události *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={newEvent.title}
-                      onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                      placeholder="např. Koncert v parku"
-                    />
+              <form onSubmit={handleAddEvent} className="space-y-6">
+                {/* Základní informace */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Základní informace</h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Název události */}
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium mb-2">
+                        Název události <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newEvent.title}
+                        onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="např. Koncert v parku"
+                      />
+                    </div>
+                    
+                    {/* Kategorie */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Kategorie <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        required
+                        value={newEvent.category}
+                        onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      >
+                        <option value="kultura">Kultura</option>
+                        <option value="sport">Sport</option>
+                        <option value="hudba">Hudba</option>
+                        <option value="divadlo">Divadlo</option>
+                        <option value="vzdělání">Vzdělání</option>
+                        <option value="pro-deti">Pro děti</option>
+                        <option value="gastro">Gastro</option>
+                        <option value="plesy">Plesy</option>
+                        <option value="zábava">Zábava</option>
+                        <option value="ostatní">Ostatní</option>
+                      </select>
+                    </div>
+                    
+                    {/* Status */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Stav akce
+                      </label>
+                      <select
+                        value={newEvent.status}
+                        onChange={(e) => setNewEvent({ ...newEvent, status: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      >
+                        <option value="active">Aktivní</option>
+                        <option value="cancelled">Zrušeno</option>
+                        <option value="postponed">Odloženo</option>
+                      </select>
+                    </div>
                   </div>
-                  
-                  {/* Datum */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Datum začátku *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={newEvent.startDate}
-                      onChange={(e) => setNewEvent({ ...newEvent, startDate: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                    />
+                </div>
+                
+                {/* Datum a čas */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Datum a čas</h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Datum začátku */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Datum začátku <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={newEvent.startDate}
+                        onChange={(e) => setNewEvent({ ...newEvent, startDate: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      />
+                    </div>
+                    
+                    {/* Čas začátku */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Čas začátku <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="time"
+                        required
+                        value={newEvent.startTime}
+                        onChange={(e) => setNewEvent({ ...newEvent, startTime: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      />
+                    </div>
+                    
+                    {/* Datum konce */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Datum konce (volitelné)
+                      </label>
+                      <input
+                        type="date"
+                        value={newEvent.endDate}
+                        onChange={(e) => setNewEvent({ ...newEvent, endDate: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      />
+                    </div>
+                    
+                    {/* Čas konce */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Čas konce (volitelné)
+                      </label>
+                      <input
+                        type="time"
+                        value={newEvent.endTime}
+                        onChange={(e) => setNewEvent({ ...newEvent, endTime: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      />
+                    </div>
+                    
+                    {/* Celý den */}
+                    <div className="md:col-span-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newEvent.isAllDay}
+                          onChange={(e) => setNewEvent({ ...newEvent, isAllDay: e.target.checked })}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium">Celodenní akce</span>
+                      </label>
+                    </div>
                   </div>
-                  
-                  {/* Čas */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Čas začátku *
-                    </label>
-                    <input
-                      type="time"
-                      required
-                      value={newEvent.startTime}
-                      onChange={(e) => setNewEvent({ ...newEvent, startTime: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                    />
+                </div>
+                
+                {/* Lokace */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Místo konání</h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Město */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Město <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        required
+                        value={newEvent.city}
+                        onChange={(e) => setNewEvent({ ...newEvent, city: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      >
+                        <option value="Havlíčkův Brod">Havlíčkův Brod</option>
+                        <option value="Jihlava">Jihlava</option>
+                        <option value="Humpolec">Humpolec</option>
+                        <option value="Žďár nad Sázavou">Žďár nad Sázavou</option>
+                        <option value="Třebíč">Třebíč</option>
+                        <option value="Pelhřimov">Pelhřimov</option>
+                        <option value="Telč">Telč</option>
+                        <option value="Světlá nad Sázavou">Světlá nad Sázavou</option>
+                        <option value="Chotěboř">Chotěboř</option>
+                        <option value="Velké Meziříčí">Velké Meziříčí</option>
+                      </select>
+                    </div>
+                    
+                    {/* Název místa */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Název místa
+                      </label>
+                      <input
+                        type="text"
+                        value={newEvent.venueName}
+                        onChange={(e) => setNewEvent({ ...newEvent, venueName: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="např. Kulturní dům"
+                      />
+                    </div>
+                    
+                    {/* Adresa */}
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium mb-2">
+                        Adresa
+                      </label>
+                      <input
+                        type="text"
+                        value={newEvent.address}
+                        onChange={(e) => setNewEvent({ ...newEvent, address: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="např. Nám. Míru 1"
+                      />
+                    </div>
+                    
+                    {/* Online akce */}
+                    <div className="md:col-span-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newEvent.isOnline}
+                          onChange={(e) => setNewEvent({ ...newEvent, isOnline: e.target.checked })}
+                          className="w-4 h-4"
+                        />
+                        <span className="text-sm font-medium">Online akce</span>
+                      </label>
+                    </div>
                   </div>
-                  
-                  {/* Město */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Město *
-                    </label>
-                    <select
-                      required
-                      value={newEvent.city}
-                      onChange={(e) => setNewEvent({ ...newEvent, city: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                    >
-                      <option value="Havlíčkův Brod">Havlíčkův Brod</option>
-                      <option value="Jihlava">Jihlava</option>
-                      <option value="Humpolec">Humpolec</option>
-                      <option value="Žďár nad Sázavou">Žďár nad Sázavou</option>
-                      <option value="Třebíč">Třebíč</option>
-                      <option value="Pelhřimov">Pelhřimov</option>
-                      <option value="Telč">Telč</option>
-                      <option value="Světlá nad Sázavou">Světlá nad Sázavou</option>
-                      <option value="Chotěboř">Chotěboř</option>
-                      <option value="Velké Meziříčí">Velké Meziříčí</option>
-                    </select>
+                </div>
+                
+                {/* Popis */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Popis a detaily</h3>
+                  <div className="grid gap-4">
+                    {/* Popis */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Popis
+                      </label>
+                      <textarea
+                        value={newEvent.description}
+                        onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        rows="4"
+                        placeholder="Krátký popis události..."
+                      />
+                    </div>
                   </div>
-                  
-                  {/* Kategorie */}
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Kategorie *
-                    </label>
-                    <select
-                      required
-                      value={newEvent.category}
-                      onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                    >
-                      <option value="kultura">Kultura</option>
-                      <option value="sport">Sport</option>
-                      <option value="hudba">Hudba</option>
-                      <option value="divadlo">Divadlo</option>
-                      <option value="vzdělání">Vzdělání</option>
-                      <option value="pro děti">Pro děti</option>
-                      <option value="gastro">Gastro</option>
-                      <option value="plesy">Plesy</option>
-                      <option value="zábava">Zábava</option>
-                      <option value="ostatní">Ostatní</option>
-                    </select>
+                </div>
+                
+                {/* Vstupenky a cena */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Vstupenky</h3>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    {/* Cena */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Cena (0 = zdarma)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={newEvent.price}
+                        onChange={(e) => setNewEvent({ ...newEvent, price: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="0"
+                      />
+                    </div>
+                    
+                    {/* Měna */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Měna
+                      </label>
+                      <select
+                        value={newEvent.currency}
+                        onChange={(e) => setNewEvent({ ...newEvent, currency: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                      >
+                        <option value="CZK">CZK</option>
+                        <option value="EUR">EUR</option>
+                      </select>
+                    </div>
+                    
+                    {/* Odkaz na vstupenky */}
+                    <div className="md:col-span-1">
+                      <label className="block text-sm font-medium mb-2">
+                        Odkaz na vstupenky
+                      </label>
+                      <input
+                        type="url"
+                        value={newEvent.ticketUrl}
+                        onChange={(e) => setNewEvent({ ...newEvent, ticketUrl: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="https://..."
+                      />
+                    </div>
                   </div>
-                  
-                  {/* Místo konání */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium mb-2">
-                      Místo konání
-                    </label>
-                    <input
-                      type="text"
-                      value={newEvent.venueName}
-                      onChange={(e) => setNewEvent({ ...newEvent, venueName: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                      placeholder="např. Kulturní dům"
-                    />
+                </div>
+                
+                {/* Pořadatel */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Pořadatel</h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Název pořadatele */}
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium mb-2">
+                        Název pořadatele
+                      </label>
+                      <input
+                        type="text"
+                        value={newEvent.organizerName}
+                        onChange={(e) => setNewEvent({ ...newEvent, organizerName: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="např. Kulturní centrum"
+                      />
+                    </div>
+                    
+                    {/* Email */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Email pořadatele
+                      </label>
+                      <input
+                        type="email"
+                        value={newEvent.organizerEmail}
+                        onChange={(e) => setNewEvent({ ...newEvent, organizerEmail: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="info@example.cz"
+                      />
+                    </div>
+                    
+                    {/* Telefon */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Telefon pořadatele
+                      </label>
+                      <input
+                        type="tel"
+                        value={newEvent.organizerPhone}
+                        onChange={(e) => setNewEvent({ ...newEvent, organizerPhone: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="+420 123 456 789"
+                      />
+                    </div>
+                    
+                    {/* Web pořadatele */}
+                    <div className="md:col-span-2">
+                      <label className="block text-sm font-medium mb-2">
+                        Web pořadatele
+                      </label>
+                      <input
+                        type="url"
+                        value={newEvent.organizerWeb}
+                        onChange={(e) => setNewEvent({ ...newEvent, organizerWeb: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="https://..."
+                      />
+                    </div>
                   </div>
-                  
-                  {/* Popis */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium mb-2">
-                      Popis
-                    </label>
-                    <textarea
-                      value={newEvent.description}
-                      onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                      rows="3"
-                      placeholder="Krátký popis události..."
-                    />
-                  </div>
-                  
-                  {/* URL */}
-                  <div className="md:col-span-2">
-                    <label className="block text-sm font-medium mb-2">
-                      Odkaz na událost
-                    </label>
-                    <input
-                      type="url"
-                      value={newEvent.sourceUrl}
-                      onChange={(e) => setNewEvent({ ...newEvent, sourceUrl: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-lg"
-                      placeholder="https://..."
-                    />
-                  </div>
+                </div>
+                
+                {/* Odkazy a média */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-blue-600">Odkazy a média</h3>
+                  <div className="grid gap-4">
+                    {/* URL události */}
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Odkaz na událost
+                      </label>
+                      <input
+                        type="url"
+                        value={newEvent.sourceUrl}
+                        onChange={(e) => setNewEvent({ ...newEvent, sourceUrl: e.target.value })}
+                        className="w-full px-3 py-2 border rounded-lg"
+                        placeholder="https://..."
+                      />
+                    </div>
                   
                   {/* Fotka události */}
                   <div className="md:col-span-2">
