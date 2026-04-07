@@ -174,3 +174,23 @@ code {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari and Opera */
 }
+
+/* Force show events in past days within current week */
+.fc-day-past,
+.fc-day-past .fc-daygrid-day-frame,
+.fc-day-past .fc-daygrid-day-events,
+.fc-day-past .fc-daygrid-day-top,
+.fc-day-past .fc-daygrid-day-bottom {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  height: auto !important;
+  min-height: auto !important;
+}
+
+/* Ensure past day events are fully visible */
+.fc-day-past .fc-event {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
