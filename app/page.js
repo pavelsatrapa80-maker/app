@@ -572,6 +572,23 @@ export default function HomePage() {
                     }}
                     showNonCurrentDates={false}
                     fixedWeekCount={false}
+                    dayCellDidMount={(info) => {
+                      // Hide rows containing only disabled days from previous week
+                      if (info.el.classList.contains('fc-day-disabled')) {
+                        const row = info.el.closest('tr');
+                        if (row) {
+                          const allCells = row.querySelectorAll('.fc-daygrid-day');
+                          const allDisabled = Array.from(allCells).every(cell => 
+                            cell.classList.contains('fc-day-disabled')
+                          );
+                          if (allDisabled) {
+                            row.style.display = 'none';
+                            row.style.height = '0';
+                            row.style.overflow = 'hidden';
+                          }
+                        }
+                      }
+                    }}
                   />
                 )}
               </CardContent>
