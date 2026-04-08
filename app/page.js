@@ -584,6 +584,10 @@ export default function HomePage() {
                     buttonText={{
                       today: 'Tento týden'
                     }}
+                    titleFormat={{
+                      month: 'long',    // Plný název měsíce (ledna, února, března...)
+                      day: 'numeric'    // Číslo dne
+                    }}
                     events={events}
                     eventClick={handleEventClick}
                     height="auto"
