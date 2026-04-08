@@ -762,12 +762,13 @@ export default function HomePage() {
           <div className="md:hidden mb-6">
             <button
               onClick={() => setFeedbackModal({ isOpen: true, type: 'general_feedback', eventSlug: null, eventTitle: null })}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg flex items-center justify-between transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 px-6 rounded-lg flex flex-col items-center gap-3 transition-colors shadow-md"
             >
-              <span className="text-sm font-medium">
-                Chybí vám akce nebo vidíte chybu?
+              <span className="text-base font-medium flex items-center gap-2">
+                <span className="text-xl">✉️</span>
+                Chybí akce nebo chyba?
               </span>
-              <span className="flex items-center gap-1 text-sm font-semibold">
+              <span className="w-full py-2 bg-white/10 rounded-md text-sm font-semibold">
                 Napište nám →
               </span>
             </button>

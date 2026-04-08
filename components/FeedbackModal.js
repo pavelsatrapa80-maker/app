@@ -180,11 +180,11 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
                 ) : (
                   <>
                     {/* Rating Stars */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <label className="text-sm font-medium">
                         Jak hodnotíte web?
                       </label>
-                      <div className="flex gap-2">
+                      <div className="flex items-center justify-center gap-1 py-2">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <button
                             key={star}
@@ -192,10 +192,10 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
                             onClick={() => setRating(star)}
                             onMouseEnter={() => setHoveredRating(star)}
                             onMouseLeave={() => setHoveredRating(0)}
-                            className="transition-transform hover:scale-110"
+                            className="transition-transform hover:scale-110 focus:outline-none"
                           >
                             <Star
-                              className={`h-8 w-8 ${
+                              className={`h-10 w-10 ${
                                 star <= (hoveredRating || rating)
                                   ? 'fill-yellow-400 text-yellow-400'
                                   : 'text-gray-300'
@@ -203,6 +203,10 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
                             />
                           </button>
                         ))}
+                      </div>
+                      <div className="flex justify-between text-xs text-gray-500 px-2">
+                        <span>Špatný</span>
+                        <span>Skvělý</span>
                       </div>
                     </div>
 
@@ -214,8 +218,8 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
                       <Textarea
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Vaše návrhy a komentáře..."
-                        rows={4}
+                        placeholder="Vaše návrhy..."
+                        rows={3}
                         className="resize-none"
                       />
                     </div>
@@ -231,28 +235,29 @@ export default function FeedbackModal({ isOpen, onClose, type = 'general_feedbac
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="pro zpětnou vazbu"
+                    placeholder="vas@email.cz"
                     className="h-10"
                   />
                 </div>
 
                 {/* Buttons */}
-                <div className="flex gap-2 pt-2">
+                <div className="flex flex-col gap-2 pt-2">
                   <Button
                     type="submit"
                     disabled={submitting || (type === 'event_issue' && !issueType)}
-                    className="flex-1"
+                    className="w-full"
+                    size="lg"
                   >
-                    {submitting ? 'Odesílám...' : 'Odeslat'}
+                    {submitting ? 'Odesílám...' : 'Odeslat zpětnou vazbu'}
                   </Button>
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
                     onClick={onClose}
                     disabled={submitting}
+                    className="text-sm text-gray-600 hover:text-gray-900 py-2 transition-colors disabled:opacity-50"
                   >
                     Zrušit
-                  </Button>
+                  </button>
                 </div>
               </form>
             )}
