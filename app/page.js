@@ -582,7 +582,7 @@ export default function HomePage() {
                       right: 'today'
                     }}
                     buttonText={{
-                      today: 'Tento týden'
+                      today: 'Dnes'
                     }}
                     titleFormat={{
                       month: 'long',    // Plný název měsíce (ledna, února, března...)
