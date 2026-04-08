@@ -175,34 +175,12 @@ code {
   display: none;  /* Chrome, Safari and Opera */
 }
 
-/* Force show events in past days within current week */
-.fc-day-past,
-.fc-day-past .fc-daygrid-day-frame,
-.fc-day-past .fc-daygrid-day-events,
-.fc-day-past .fc-daygrid-day-bottom {
+/* Show events in past days of current week - minimal CSS to avoid layout issues */
+.fc-day-past .fc-daygrid-day-events {
   display: block !important;
   visibility: visible !important;
-  opacity: 1 !important;
-  height: auto !important;
-  min-height: auto !important;
 }
 
-/* Ensure date number is aligned right in past days (same as other days) */
-.fc-day-past .fc-daygrid-day-top {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  text-align: right !important;
-  justify-content: flex-end !important;
-}
-
-/* Ensure all day numbers are aligned right consistently */
-.fc-daygrid-day-top {
-  text-align: right !important;
-  justify-content: flex-end !important;
-}
-
-/* Ensure past day events are fully visible */
 .fc-day-past .fc-event {
   display: block !important;
   visibility: visible !important;
