@@ -76,9 +76,20 @@ async function handleRoute(request, { params }) {
       const freeOnly = searchParams.get('free') === 'true';
       const search = searchParams.get('search');
 
+      // Začátek aktuálního týdne (pondělí) pro zobrazení celého týdne
+      const getStartOfWeek = () => {
+        const today = new Date();
+        const dayOfWeek = today.getDay(); // 0 = neděle, 1 = pondělí, ...
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Pokud je neděle, jdi -6 dní, jinak k pondělí
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        return monday;
+      };
+
       const query = {
         status: 'active',
-        startAt: { $gte: new Date() } // Pouze budoucí události (od dnešního dne)
+        startAt: { $gte: getStartOfWeek() } // Od začátku aktuálního týdne (pondělí)
       };
 
       if (from) {
