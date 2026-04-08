@@ -62,6 +62,18 @@ export default function HomePage() {
   const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
+  const [isCurrentWeek, setIsCurrentWeek] = useState(true); // Pro disable "Předchozí" tlačítka
+
+  // Helper funkce pro získání začátku aktuálního týdne (pondělí)
+  const getStartOfWeek = () => {
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0 = neděle, 1 = pondělí, ...
+    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diff);
+    monday.setHours(0, 0, 0, 0);
+    return monday;
+  };
 
   // Sdílení události
   const handleShareEvent = async (event) => {
@@ -310,6 +322,29 @@ export default function HomePage() {
     // Track page view on mount
     trackPageView('/');
   }, [selectedCategories, selectedCities]);
+
+  // Dynamicky disable/enable tlačítko "Předchozí" podle aktuálního týdne
+  useEffect(() => {
+    const prevButton = document.querySelector('.fc-prev-button');
+    
+    if (prevButton) {
+      if (isCurrentWeek) {
+        // Jsme v aktuálním týdnu → DISABLE
+        prevButton.disabled = true;
+        prevButton.style.opacity = '0.4';
+        prevButton.style.cursor = 'not-allowed';
+        prevButton.style.pointerEvents = 'none';
+        prevButton.setAttribute('title', 'Nelze zobrazit minulé týdny');
+      } else {
+        // Nejsme v aktuálním týdnu → ENABLE
+        prevButton.disabled = false;
+        prevButton.style.opacity = '1';
+        prevButton.style.cursor = 'pointer';
+        prevButton.style.pointerEvents = 'auto';
+        prevButton.setAttribute('title', 'Předchozí týden');
+      }
+    }
+  }, [isCurrentWeek]);
 
   const handleEventClick = (clickInfo) => {
     clickInfo.jsEvent.preventDefault();
@@ -572,6 +607,18 @@ export default function HomePage() {
                         monday.setHours(0, 0, 0, 0);
                         return monday.toISOString().split('T')[0];
                       })()
+                    }}
+                    datesSet={(dateInfo) => {
+                      // Callback volaný při každé změně zobrazovaného data (navigace)
+                      const viewStart = new Date(dateInfo.start);
+                      viewStart.setHours(0, 0, 0, 0);
+                      
+                      const currentWeekStart = getStartOfWeek();
+                      
+                      // Porovnat timestamps
+                      const isCurrent = viewStart.getTime() === currentWeekStart.getTime();
+                      
+                      setIsCurrentWeek(isCurrent);
                     }}
                   />
                 )}
