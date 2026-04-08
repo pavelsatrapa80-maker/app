@@ -8,10 +8,11 @@ import requests
 import json
 import base64
 import time
+import os
 from datetime import datetime
 
-# Configuration
-BASE_URL = "https://events-vysocina.preview.emergentagent.com"
+# Configuration - read from environment variable
+BASE_URL = os.environ.get('NEXT_PUBLIC_BASE_URL', 'http://localhost:3000')
 API_BASE = f"{BASE_URL}/api"
 
 # Admin credentials
