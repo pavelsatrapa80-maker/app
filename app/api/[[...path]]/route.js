@@ -1051,17 +1051,26 @@ async function handleRoute(request, { params }) {
       }
       
       // Vytvoř feedback záznam
-      const feedback = await Feedback.create({
+      const feedbackData = {
         id: generateId(),
         type,
-        eventSlug,
-        eventTitle,
-        issueType,
         description,
-        rating,
         email,
         status: 'new',
-      });
+      };
+      
+      // Přidej pole podle typu feedbacku
+      if (type === 'event_issue') {
+        feedbackData.eventSlug = eventSlug;
+        feedbackData.eventTitle = eventTitle;
+        if (issueType) feedbackData.issueType = issueType;
+      }
+      
+      if (type === 'general_feedback' && rating) {
+        feedbackData.rating = rating;
+      }
+      
+      const feedback = await Feedback.create(feedbackData);
       
       return handleCORS(NextResponse.json({
         success: true,
