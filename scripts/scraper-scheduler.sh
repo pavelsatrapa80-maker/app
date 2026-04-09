@@ -1,27 +1,22 @@
 #!/bin/bash
 
 # Scraper scheduler - spouští scrapery každý den ve 2:00 ráno
-# Tento script běží neustále a čeká na 2:00
 
 while true; do
-    # Vypočítej čas do příští 2:00
-    current_time=$(date +%s)
-    next_2am=$(date -d "tomorrow 02:00" +%s)
-    sleep_seconds=$((next_2am - current_time))
+    # Aktuální čas
+    current_hour=$(date +%H)
+    current_minute=$(date +%M)
     
-    # Pokud je už po 2:00 dnes, počkej do zítřka
-    if [ $sleep_seconds -lt 0 ]; then
-        next_2am=$(date -d "tomorrow 02:00" +%s)
-        sleep_seconds=$((next_2am - current_time))
+    # Pokud je právě 2:00-2:05, spusť scrapers
+    if [ "$current_hour" = "02" ] && [ "$current_minute" -lt "05" ]; then
+        echo "[$(date)] Starting scraper run..."
+        cd /app && /usr/bin/node scripts/run-scrapers.js
+        
+        # Počkej 10 minut aby se nespustilo 2x
+        echo "[$(date)] Scraper run completed. Sleeping 10 minutes..."
+        sleep 600
     fi
     
-    echo "[$(date)] Waiting $sleep_seconds seconds until next run at $(date -d @$next_2am)"
-    sleep $sleep_seconds
-    
-    # Spusť scrapery
-    echo "[$(date)] Starting scraper run..."
-    cd /app && /usr/bin/node scripts/run-scrapers.js
-    
-    # Počkej 5 minut aby se nespustilo 2x za sebou
-    sleep 300
+    # Kontroluj každou minutu
+    sleep 60
 done
