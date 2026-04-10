@@ -254,3 +254,32 @@ code {
     font-size: 1rem !important;
   }
 }
+
+/* Kompaktní záhlaví kalendáře - 2 řádky (den týdne + datum) */
+.fc-col-header-cell-cushion {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 6px 2px !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+}
+
+/* Den týdne (Po, Út, St...) */
+.fc-col-header-cell-cushion::first-line {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #666 !important;
+}
+
+/* Číslo dne */
+.fc-col-header-cell {
+  padding: 4px 0 !important;
+}
+
+/* Mobile - ještě kompaktnější */
+@media (max-width: 767px) {
+  .fc-col-header-cell-cushion {
+    padding: 4px 1px !important;
+    font-size: 11px !important;
+  }
+}

@@ -588,6 +588,17 @@ export default function HomePage() {
                       month: 'long',    // Plný název měsíce (ledna, února, března...)
                       day: 'numeric'    // Číslo dne
                     }}
+                    dayHeaderFormat={{
+                      weekday: 'short', // Po, Út, St...
+                      day: 'numeric'    // 6, 7, 8...
+                    }}
+                    dayHeaderContent={(arg) => {
+                      // Custom formátování záhlaví - dvoupísmenná zkratka + číslo bez tečky
+                      const dayNames = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+                      const dayNum = arg.date.getDate();
+                      const dayName = dayNames[arg.date.getDay()];
+                      return `${dayName} ${dayNum}`;
+                    }}
                     events={events}
                     eventClick={handleEventClick}
                     height="auto"
