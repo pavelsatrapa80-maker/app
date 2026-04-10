@@ -378,7 +378,7 @@ async function handleRoute(request, { params }) {
           } else if (source.url.includes('hma.cz')) {
             count = await runHmaScraper(source);
           } else if (source.url.includes('jihlava.cz')) {
-            count = await runJihlavaScraper(source, 3);
+            count = await runJihlavaScraper(source, 5); // Zvýšeno na 5 pro pokrytí min. 2 týdnů
           } else if (source.url.includes('infohumpolec.cz')) {
             count = await runHumpolecScraper(source);
           } else if (source.url.includes('svetlans.cz')) {
