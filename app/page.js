@@ -661,9 +661,10 @@ export default function HomePage() {
                 )}
               </CardContent>
             </Card>
+          </div>
 
-            {/* Nadcházející akce */}
-            <Card className="mt-4">
+          {/* Nadcházející akce - VŽDY viditelné */}
+          <Card className="mt-4">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base md:text-lg">Nadcházející akce</CardTitle>
                 <CardDescription className="text-xs md:text-sm">Nejbližších 6 akcí</CardDescription>
