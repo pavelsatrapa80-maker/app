@@ -1,15 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import FullCalendar from '@fullcalendar/react';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import timeGridPlugin from '@fullcalendar/timegrid';
-import listPlugin from '@fullcalendar/list';
-import csLocale from '@fullcalendar/core/locales/cs';
 import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
-import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
+import { EventCardSkeleton } from '@/components/Skeletons';
 import FeedbackModal from '@/components/FeedbackModal';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare, SlidersHorizontal, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -47,13 +42,11 @@ const CATEGORY_COLORS = {
 };
 
 export default function HomePage() {
-  const [events, setEvents] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [allUpcomingEvents, setAllUpcomingEvents] = useState([]); // FÁZE 5: Pro počítání eventCount v čipech
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedCities, setSelectedCities] = useState([]); // Multi-select města
-  const [selectedEvent, setSelectedEvent] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -63,7 +56,6 @@ export default function HomePage() {
   const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
-  const [isCurrentWeek, setIsCurrentWeek] = useState(true); // Pro disable "Předchozí" tlačítka
   const [showCalendar, setShowCalendar] = useState(false); // Toggle pro kalendář - defaultně skrytý
   const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
   const [displayLimit, setDisplayLimit] = useState(20); // FÁZE 2: Paginace - zobrazit prvních 20 akcí
@@ -244,18 +236,15 @@ export default function HomePage() {
       }
       
       // Načteme data bez změny loading state
-      const [eventsRes, upcomingRes, citiesRes] = await Promise.all([
-        fetch(`/api/events?${params.toString()}`),
+      const [upcomingRes, citiesRes] = await Promise.all([
         fetch(`/api/events/upcoming?${params.toString()}`), // FÁZE 1: Odstraněn limit=6
         fetch('/api/cities')
       ]);
       
-      const eventsData = await eventsRes.json();
       const upcomingData = await upcomingRes.json();
       const citiesData = await citiesRes.json();
       
       // Aktualizujeme data bez triggeru loading state
-      setEvents(eventsData);
       setUpcomingEvents(upcomingData);
       setCities(citiesData);
       
@@ -264,34 +253,6 @@ export default function HomePage() {
     } finally {
       setIsRefreshing(false);
       setPullDistance(0);
-    }
-  };
-
-  // Načíst akce
-  const fetchEvents = async (categories = [], cities = [], searchQuery = '') => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      
-      if (categories.length > 0) {
-        params.append('category', categories.join(','));
-      }
-      
-      if (cities.length > 0) {
-        params.append('cities', cities.join(','));
-      }
-      
-      if (searchQuery.trim()) {
-        params.append('search', searchQuery.trim());
-      }
-      
-      const response = await fetch(`/api/events?${params.toString()}`);
-      const data = await response.json();
-      setEvents(data);
-    } catch (error) {
-      console.error('Error fetching events:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -465,12 +426,10 @@ export default function HomePage() {
   useEffect(() => {
     const delaySearch = setTimeout(() => {
       if (searchQuery.trim()) {
-        fetchEvents(selectedCategories, selectedCities, searchQuery);
         fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
         fetchAllUpcomingEvents(selectedCategories, selectedCities, searchQuery); // FÁZE 5
       } else {
         // Pokud je search prázdný, načti normální data
-        fetchEvents(selectedCategories, selectedCities);
         fetchUpcomingEvents(selectedCategories, selectedCities, '', selectedDate, selectedWeek);
         fetchAllUpcomingEvents(selectedCategories, selectedCities); // FÁZE 5
       }
@@ -534,7 +493,6 @@ export default function HomePage() {
   }, [pullDistance, selectedCategories, selectedCities, searchQuery]);
 
   useEffect(() => {
-    fetchEvents(selectedCategories, selectedCities, searchQuery);
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
     fetchCities();
     
@@ -548,33 +506,7 @@ export default function HomePage() {
     trackPageView('/');
   }, [selectedCategories, selectedCities]);
 
-  // Dynamicky disable/enable tlačítko "Předchozí" podle aktuálního týdne
-  useEffect(() => {
-    const prevButton = document.querySelector('.fc-prev-button');
-    
-    if (prevButton) {
-      if (isCurrentWeek) {
-        // Jsme v aktuálním týdnu → DISABLE
-        prevButton.disabled = true;
-        prevButton.style.opacity = '0.4';
-        prevButton.style.cursor = 'not-allowed';
-        prevButton.style.pointerEvents = 'none';
-        prevButton.setAttribute('title', 'Nelze zobrazit minulé týdny');
-      } else {
-        // Nejsme v aktuálním týdnu → ENABLE
-        prevButton.disabled = false;
-        prevButton.style.opacity = '1';
-        prevButton.style.cursor = 'pointer';
-        prevButton.style.pointerEvents = 'auto';
-        prevButton.setAttribute('title', 'Předchozí týden');
-      }
-    }
-  }, [isCurrentWeek]);
-
-  const handleEventClick = (clickInfo) => {
-    clickInfo.jsEvent.preventDefault();
-    setSelectedEvent(clickInfo.event.extendedProps);
-  };
+  // handleEventClick odstraněn - kalendář již není potřeba
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
@@ -916,76 +848,6 @@ export default function HomePage() {
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="p-2 md:p-6">
-                {loading ? (
-                  <CalendarSkeleton />
-                ) : (
-                  <FullCalendar
-                    plugins={[dayGridPlugin, timeGridPlugin, listPlugin]}
-                    initialView="dayGridWeek"
-                    locale={csLocale}
-                    headerToolbar={{
-                      left: 'prev,next',
-                      center: 'title',
-                      right: 'today'
-                    }}
-                    buttonText={{
-                      today: 'Dnes'
-                    }}
-                    titleFormat={{
-                      month: 'long',    // Plný název měsíce (ledna, února, března...)
-                      day: 'numeric'    // Číslo dne
-                    }}
-                    dayHeaderFormat={{
-                      weekday: 'short', // Po, Út, St...
-                      day: 'numeric'    // 6, 7, 8...
-                    }}
-                    dayHeaderContent={(arg) => {
-                      // Custom formátování záhlaví - dvoupísmenná zkratka + číslo bez tečky
-                      const dayNames = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
-                      const dayNum = arg.date.getDate();
-                      const dayName = dayNames[arg.date.getDay()];
-                      return `${dayName} ${dayNum}`;
-                    }}
-                    events={events}
-                    eventClick={handleEventClick}
-                    height="auto"
-                    eventDisplay="block"
-                    displayEventTime={false}
-                    eventTimeFormat={{
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false
-                    }}
-                    dayMaxEvents={3}
-                    moreLinkText="více"
-                    validRange={{
-                      start: (() => {
-                        // Začátek aktuálního týdne (pondělí) - pro týdenní pohled
-                        const today = new Date();
-                        const dayOfWeek = today.getDay(); // 0 = neděle, 1 = pondělí, ...
-                        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Pokud je neděle, jdi -6 dní, jinak k pondělí
-                        const monday = new Date(today);
-                        monday.setDate(today.getDate() + diff);
-                        monday.setHours(0, 0, 0, 0);
-                        return monday.toISOString().split('T')[0];
-                      })()
-                    }}
-                    datesSet={(dateInfo) => {
-                      // Callback volaný při každé změně zobrazovaného data (navigace)
-                      const viewStart = new Date(dateInfo.start);
-                      viewStart.setHours(0, 0, 0, 0);
-                      
-                      const currentWeekStart = getStartOfWeek();
-                      
-                      // Porovnat timestamps
-                      const isCurrent = viewStart.getTime() === currentWeekStart.getTime();
-                      
-                      setIsCurrentWeek(isCurrent);
-                    }}
-                  />
-                )}
-              </CardContent>
             </Card>
           </div>
 
@@ -1048,96 +910,7 @@ export default function HomePage() {
               </CardContent>
             </Card>
 
-          {/* Detail vybrané akce - Modal na mobilu */}
-          {selectedEvent && (
-            <>
-              {/* Overlay */}
-              <div 
-                className="fixed inset-0 bg-black/50 z-40 md:hidden"
-                onClick={() => setSelectedEvent(null)}
-              />
-              
-              {/* Modal Card */}
-              <Card className="fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl max-h-[80vh] overflow-y-auto md:hidden">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <CardTitle className="text-base pr-8">Detail akce</CardTitle>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedEvent(null)}
-                      className="absolute top-3 right-3 h-8 w-8 p-0"
-                    >
-                      ✕
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 pb-6">
-                  {selectedEvent.imageUrl && (
-                    <img
-                      src={selectedEvent.imageUrl}
-                      alt={selectedEvent.slug}
-                      className="w-full h-40 object-cover rounded-lg"
-                    />
-                  )}
-                  
-                  <div>
-                    <h3 className="font-semibold text-base mb-2">
-                      {events.find(e => e.extendedProps?.slug === selectedEvent.slug)?.title}
-                    </h3>
-                    
-                    {selectedEvent.description && (
-                      <p className="text-sm text-gray-600 mb-3">
-                        {selectedEvent.description}
-                      </p>
-                    )}
-                    
-                    {selectedEvent.venueName && (
-                      <div className="flex items-start gap-2 text-sm mb-2">
-                        <MapPin className="h-4 w-4 mt-0.5 text-gray-500 flex-shrink-0" />
-                        <span>{selectedEvent.venueName}</span>
-                      </div>
-                    )}
-                    
-                    {selectedEvent.category && (
-                      <Badge className="mt-2" style={{ backgroundColor: CATEGORY_COLORS[selectedEvent.category] }}>
-                        {selectedEvent.category}
-                      </Badge>
-                    )}
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="flex gap-2">
-                    <Button asChild className="flex-1 h-11">
-                      <a href={`/akce/${selectedEvent.slug}`}>
-                        Zobrazit detail
-                      </a>
-                    </Button>
-                    
-                    <Button 
-                      variant="outline" 
-                      onClick={() => handleShareEvent(selectedEvent)}
-                      className="h-11 px-4"
-                      title="Sdílet událost"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                      </svg>
-                    </Button>
-                    
-                    {selectedEvent.ticketUrl && (
-                      <Button variant="outline" asChild className="h-11 px-4">
-                        <a href={selectedEvent.ticketUrl} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="h-4 w-4" />
-                        </a>
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          )}
+          {/* Modal pro detail akce byl odstraněn - již nepotřebný */}
         </div>
       </div>
 
