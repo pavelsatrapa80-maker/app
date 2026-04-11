@@ -240,7 +240,7 @@ export default function EventDetailPage() {
                 } : undefined,
                 description: event.description,
                 image: event.imageUrl,
-                url: `${process.env.NEXT_PUBLIC_BASE_URL}/akce/${event.slug}`,
+                url: `${typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_BASE_URL || ''}/akce/${event.slug}`,
                 offers: event.price !== null ? {
                   '@type': 'Offer',
                   price: event.price,
