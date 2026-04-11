@@ -49,6 +49,7 @@ const CATEGORY_COLORS = {
 export default function HomePage() {
   const [events, setEvents] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [allUpcomingEvents, setAllUpcomingEvents] = useState([]); // FÁZE 5: Pro počítání eventCount v čipech
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedCities, setSelectedCities] = useState([]); // Multi-select města
@@ -117,8 +118,8 @@ export default function HomePage() {
         dayLabel = dayNames[date.getDay()];
       }
       
-      // Spočítat akce pro tento den
-      const eventCount = upcomingEvents.filter(event => {
+      // OPRAVA: Počítat akce z VŠECH nadcházejících akcí, ne jen filtrovaných
+      const eventCount = allUpcomingEvents.filter(event => {
         const eventDate = new Date(event.startAt);
         eventDate.setHours(0, 0, 0, 0);
         return eventDate.getTime() === date.getTime();
@@ -337,6 +338,32 @@ export default function HomePage() {
     }
   };
 
+  // FÁZE 5: Načíst VŠECHNY nadcházející akce (bez date filtru) pro počítání eventCount
+  const fetchAllUpcomingEvents = async (categories = [], cities = [], searchQuery = '') => {
+    try {
+      const params = new URLSearchParams();
+      
+      if (categories.length > 0) {
+        params.append('category', categories.join(','));
+      }
+      
+      if (cities.length > 0) {
+        params.append('cities', cities.join(','));
+      }
+      
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
+      }
+      
+      // BEZ date filtru - načte všechny nadcházející akce
+      const response = await fetch(`/api/events/upcoming?${params.toString()}`);
+      const data = await response.json();
+      setAllUpcomingEvents(data);
+    } catch (error) {
+      console.error('Error fetching all upcoming events:', error);
+    }
+  };
+
   // Načíst města
   const fetchCities = async () => {
     try {
@@ -420,10 +447,12 @@ export default function HomePage() {
       if (searchQuery.trim()) {
         fetchEvents(selectedCategories, selectedCities, searchQuery);
         fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
+        fetchAllUpcomingEvents(selectedCategories, selectedCities, searchQuery); // FÁZE 5
       } else {
         // Pokud je search prázdný, načti normální data
         fetchEvents(selectedCategories, selectedCities);
         fetchUpcomingEvents(selectedCategories, selectedCities, '', selectedDate, selectedWeek);
+        fetchAllUpcomingEvents(selectedCategories, selectedCities); // FÁZE 5
       }
       // FÁZE 2: Reset paginace při změně search
       setDisplayLimit(20);
@@ -492,6 +521,9 @@ export default function HomePage() {
     fetchEvents(selectedCategories, selectedCities, searchQuery);
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
     fetchCities();
+    
+    // FÁZE 5: Načíst všechny nadcházející akce pro počítání v čipech (bez date filtru)
+    fetchAllUpcomingEvents(selectedCategories, selectedCities, searchQuery);
     
     // FÁZE 2: Reset paginace při změně filtrů
     setDisplayLimit(20);
