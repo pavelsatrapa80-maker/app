@@ -175,52 +175,22 @@ export default function HomePage() {
     const clickedDate = new Date(chipDate);
     clickedDate.setHours(0, 0, 0, 0);
     
-    // Toggle: pokud je den už vybraný, zruš výběr
-    if (selectedDate) {
+    // Toggle: pokud je den už vybraný, zruš výběr a přejdi na "Vše"
+    if (selectedDate && !selectedWeek) {
       const currentSelected = new Date(selectedDate);
       currentSelected.setHours(0, 0, 0, 0);
       
       if (currentSelected.getTime() === clickedDate.getTime()) {
         setSelectedDate(null);
+        setSelectedWeek(null);
         return;
       }
     }
     
-    // Vyber nový den
+    // Vyber nový individuální den
+    // DŮLEŽITÉ: Týden a den jsou ODDĚLENÉ - klik na den VŽDY ruší týdenní volbu
     setSelectedDate(clickedDate);
-    
-    // INTELIGENTNÍ SYNCHRONIZACE: Zjisti, do kterého týdne den patří
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dayOfWeek = today.getDay();
-    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    
-    // Tento týden: pondělí - neděle
-    const thisMonday = new Date(today);
-    thisMonday.setDate(today.getDate() + diff);
-    thisMonday.setHours(0, 0, 0, 0);
-    
-    const thisSunday = new Date(thisMonday);
-    thisSunday.setDate(thisMonday.getDate() + 6);
-    thisSunday.setHours(23, 59, 59, 999);
-    
-    // Příští týden: pondělí - neděle
-    const nextMonday = new Date(thisMonday);
-    nextMonday.setDate(thisMonday.getDate() + 7);
-    
-    const nextSunday = new Date(nextMonday);
-    nextSunday.setDate(nextMonday.getDate() + 6);
-    nextSunday.setHours(23, 59, 59, 999);
-    
-    // Automaticky nastav správný týden
-    if (clickedDate >= thisMonday && clickedDate <= thisSunday) {
-      setSelectedWeek('thisWeek');
-    } else if (clickedDate >= nextMonday && clickedDate <= nextSunday) {
-      setSelectedWeek('nextWeek');
-    } else {
-      setSelectedWeek(null);
-    }
-    
+    setSelectedWeek(null); // Vždy null - žádná auto-synchronizace
     setDisplayLimit(20); // Reset paginace
   };
 
@@ -472,21 +442,19 @@ export default function HomePage() {
   // FÁZE 5 - Handler pro rychlé volby týdnů
   const handleWeekSelect = (weekType) => {
     if (weekType === null) {
-      // Klik na "Vše" - reset na dnešní datum
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      setSelectedDate(today);
+      // Klik na "Vše" - žádný filtr data
+      setSelectedDate(null);
       setSelectedWeek(null);
     } else {
       if (selectedWeek === weekType) {
-        // Toggle: pokud je už vybraný, reset na dnes
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        setSelectedDate(today);
+        // Toggle: pokud je týden už vybraný, zruš výběr
+        setSelectedDate(null);
         setSelectedWeek(null);
       } else {
+        // Vyber nový týden
+        // DŮLEŽITÉ: Týden a den jsou ODDĚLENÉ - klik na týden VŽDY ruší individuální den
+        setSelectedDate(null); // Vždy null
         setSelectedWeek(weekType);
-        setSelectedDate(null); // Zruš individuální den při výběru týdne
         trackFilterUse('week', weekType);
       }
     }
@@ -824,16 +792,16 @@ export default function HomePage() {
                     {/* Tlačítko "Vše" */}
                     <Button
                       onClick={() => handleWeekSelect(null)}
-                      variant={selectedWeek === null ? 'default' : 'outline'}
+                      variant={selectedWeek === null && selectedDate === null ? 'default' : 'outline'}
                       size="sm"
                       className={`flex-1 h-9 text-xs md:text-sm font-semibold transition-all ${
-                        selectedWeek === null
+                        selectedWeek === null && selectedDate === null
                           ? 'bg-primary text-white shadow-md'
                           : 'bg-white text-gray-700 border-gray-300 hover:border-primary'
                       }`}
                     >
                       <span>Vše</span>
-                      {selectedWeek === null && (
+                      {selectedWeek === null && selectedDate === null && (
                         <Check className="ml-1.5 h-3.5 w-3.5" />
                       )}
                     </Button>
