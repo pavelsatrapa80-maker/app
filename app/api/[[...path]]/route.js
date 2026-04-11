@@ -1169,63 +1169,79 @@ async function handleRoute(request, { params }) {
 
     // POST /api/feedback - Submit feedback
     if (route === '/feedback' && method === 'POST') {
-      await connectToDatabase();
-      
-      const body = await request.json();
-      const { type, eventSlug, eventTitle, issueType, description, rating, email } = body;
-      
-      // Validace
-      if (!type || !['event_issue', 'general_feedback'].includes(type)) {
-        return handleCORS(NextResponse.json(
-          { error: 'Invalid feedback type' },
-          { status: 400 }
-        ));
-      }
-      
-      if (type === 'event_issue' && !eventSlug) {
-        return handleCORS(NextResponse.json(
-          { error: 'Event slug is required for event issues' },
-          { status: 400 }
-        ));
-      }
-      
-      // Vytvoř feedback záznam
-      const feedbackData = {
-        id: generateId(),
-        type,
-        description,
-        email,
-        status: 'new',
-      };
-      
-      // Přidej pole podle typu feedbacku
-      if (type === 'event_issue') {
-        feedbackData.eventSlug = eventSlug;
-        feedbackData.eventTitle = eventTitle;
-        if (issueType) feedbackData.issueType = issueType;
+      try {
+        await connectToDatabase();
         
-        // Najdi event ID podle slug pro snadné mazání z admin panelu
-        try {
-          const event = await Event.findOne({ slug: eventSlug }, { id: 1 });
-          if (event) {
-            feedbackData.eventId = event.id;
-          }
-        } catch (error) {
-          console.error('Error finding event ID:', error);
+        const body = await request.json();
+        const { type, eventSlug, eventTitle, issueType, description, rating, email } = body;
+        
+        console.log('[Feedback API] Received:', { type, eventSlug, eventTitle, issueType });
+        
+        // Validace
+        if (!type || !['event_issue', 'general_feedback'].includes(type)) {
+          return handleCORS(NextResponse.json(
+            { error: 'Invalid feedback type' },
+            { status: 400 }
+          ));
         }
+        
+        if (type === 'event_issue' && !eventSlug) {
+          return handleCORS(NextResponse.json(
+            { error: 'Event slug is required for event issues' },
+            { status: 400 }
+          ));
+        }
+        
+        // Vytvoř feedback záznam
+        const feedbackData = {
+          id: generateId(),
+          type,
+          description,
+          email,
+          status: 'new',
+        };
+        
+        // Přidej pole podle typu feedbacku
+        if (type === 'event_issue') {
+          feedbackData.eventSlug = eventSlug;
+          feedbackData.eventTitle = eventTitle;
+          if (issueType) feedbackData.issueType = issueType;
+          
+          // Najdi event ID podle slug pro snadné mazání z admin panelu
+          try {
+            const event = await Event.findOne({ slug: eventSlug }, { id: 1 });
+            console.log('[Feedback API] Found event:', event ? event.id : 'NOT FOUND');
+            if (event) {
+              feedbackData.eventId = event.id;
+            }
+          } catch (error) {
+            console.error('[Feedback API] Error finding event ID:', error);
+          }
+        }
+        
+        if (type === 'general_feedback' && rating) {
+          feedbackData.rating = rating;
+        }
+        
+        console.log('[Feedback API] Creating feedback with data:', JSON.stringify(feedbackData, null, 2));
+        
+        const feedback = await Feedback.create(feedbackData);
+        
+        console.log('[Feedback API] Feedback created successfully:', feedback.id);
+        
+        return handleCORS(NextResponse.json({
+          success: true,
+          message: 'Děkujeme za zpětnou vazbu!',
+          feedbackId: feedback.id
+        }));
+        
+      } catch (error) {
+        console.error('[Feedback API] ERROR:', error);
+        return handleCORS(NextResponse.json(
+          { error: error.message || 'Internal server error' },
+          { status: 500 }
+        ));
       }
-      
-      if (type === 'general_feedback' && rating) {
-        feedbackData.rating = rating;
-      }
-      
-      const feedback = await Feedback.create(feedbackData);
-      
-      return handleCORS(NextResponse.json({
-        success: true,
-        message: 'Děkujeme za zpětnou vazbu!',
-        feedbackId: feedback.id
-      }));
     }
     
     // GET /api/admin/feedback - Get all feedback (admin only)
