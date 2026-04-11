@@ -185,7 +185,7 @@ async function handleRoute(request, { params }) {
     // GET /api/events/upcoming - Nejbližších N akcí
     if (route === '/events/upcoming' && method === 'GET') {
       const { searchParams } = new URL(request.url);
-      const limit = parseInt(searchParams.get('limit') || '6');
+      const limit = parseInt(searchParams.get('limit') || '1000'); // FÁZE 1: Změna defaultu z 6 na 1000
       const category = searchParams.get('category');
       const cities = searchParams.get('cities'); // Multi-select měst
       const search = searchParams.get('search');
