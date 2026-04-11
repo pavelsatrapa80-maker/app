@@ -101,6 +101,23 @@ export default function HomePage() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
+    // Vypočítat rozsah aktuálního a příštího týdne pro zvýraznění
+    const dayOfWeek = today.getDay();
+    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    
+    const thisMonday = new Date(today);
+    thisMonday.setDate(today.getDate() + diff);
+    thisMonday.setHours(0, 0, 0, 0);
+    
+    const thisSunday = new Date(thisMonday);
+    thisSunday.setDate(thisMonday.getDate() + 6);
+    
+    const nextMonday = new Date(thisMonday);
+    nextMonday.setDate(thisMonday.getDate() + 7);
+    
+    const nextSunday = new Date(nextMonday);
+    nextSunday.setDate(nextMonday.getDate() + 6);
+    
     for (let i = 0; i < 14; i++) {
       // OPRAVA: Vytvořit nový Date objekt pro každý den
       const date = new Date(today.getTime());
@@ -126,8 +143,19 @@ export default function HomePage() {
       }).length;
       
       // Zkontrolovat, zda je den aktivní
-      const isActive = selectedDate && 
-                      new Date(selectedDate).setHours(0,0,0,0) === date.getTime();
+      let isActive = false;
+      
+      // Individuální den vybraný
+      if (selectedDate && !selectedWeek) {
+        isActive = new Date(selectedDate).setHours(0,0,0,0) === date.getTime();
+      }
+      // Nebo je součástí vybraného týdne
+      else if (selectedWeek === 'thisWeek') {
+        isActive = date >= thisMonday && date <= thisSunday;
+      }
+      else if (selectedWeek === 'nextWeek') {
+        isActive = date >= nextMonday && date <= nextSunday;
+      }
       
       chips.push({
         date: date,
@@ -158,9 +186,41 @@ export default function HomePage() {
       }
     }
     
-    // Vyber nový den a zruš týdenní volbu
+    // Vyber nový den
     setSelectedDate(clickedDate);
-    setSelectedWeek(null);
+    
+    // INTELIGENTNÍ SYNCHRONIZACE: Zjisti, do kterého týdne den patří
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dayOfWeek = today.getDay();
+    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    
+    // Tento týden: pondělí - neděle
+    const thisMonday = new Date(today);
+    thisMonday.setDate(today.getDate() + diff);
+    thisMonday.setHours(0, 0, 0, 0);
+    
+    const thisSunday = new Date(thisMonday);
+    thisSunday.setDate(thisMonday.getDate() + 6);
+    thisSunday.setHours(23, 59, 59, 999);
+    
+    // Příští týden: pondělí - neděle
+    const nextMonday = new Date(thisMonday);
+    nextMonday.setDate(thisMonday.getDate() + 7);
+    
+    const nextSunday = new Date(nextMonday);
+    nextSunday.setDate(nextMonday.getDate() + 6);
+    nextSunday.setHours(23, 59, 59, 999);
+    
+    // Automaticky nastav správný týden
+    if (clickedDate >= thisMonday && clickedDate <= thisSunday) {
+      setSelectedWeek('thisWeek');
+    } else if (clickedDate >= nextMonday && clickedDate <= nextSunday) {
+      setSelectedWeek('nextWeek');
+    } else {
+      setSelectedWeek(null);
+    }
+    
     setDisplayLimit(20); // Reset paginace
   };
 
