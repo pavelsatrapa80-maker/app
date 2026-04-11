@@ -623,7 +623,7 @@ export default function HomePage() {
                     </CardTitle>
                   </div>
                   
-                  {/* Filtr měst - Horizontální scrollovatelný seznam */}
+                  {/* Filtr měst - Zalamovací layout (bez scrollování) */}
                   <div className="w-full">
                     <div className="flex items-center gap-2 mb-2">
                       <MapPin className="h-4 w-4 text-gray-500 flex-shrink-0" />
@@ -637,42 +637,43 @@ export default function HomePage() {
                       </span>
                     </div>
                     
-                    {/* Horizontální scrollovatelný kontejner */}
-                    <div className="relative -mx-4 px-4 md:mx-0 md:px-0">
-                      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory">
-                        {/* Speciální čip "Všechna města" */}
-                        <Badge
-                          onClick={() => setSelectedCities([])}
-                          className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap flex-shrink-0 snap-start transition-all ${
-                            selectedCities.length === 0
-                              ? 'bg-primary text-primary-foreground shadow-md'
-                              : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                          }`}
-                        >
-                          Všechna města
-                        </Badge>
-                        
-                        {/* Čipy pro jednotlivá města - seřazené abecedně */}
-                        {cities
-                          .sort((a, b) => a.city.localeCompare(b.city, 'cs'))
-                          .map((city) => {
-                            const isSelected = selectedCities.includes(city.city);
-                            return (
-                              <Badge
-                                key={city.city}
-                                onClick={() => toggleCity(city.city)}
-                                className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap flex-shrink-0 snap-start transition-all ${
-                                  isSelected
-                                    ? 'bg-primary text-primary-foreground shadow-md'
-                                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                                }`}
-                              >
-                                {city.city} ({city.count})
-                                {isSelected && ' ✕'}
-                              </Badge>
-                            );
-                          })}
-                      </div>
+                    {/* Zalamovací kontejner - všechny čipy viditelné */}
+                    <div className="flex flex-wrap gap-2">
+                      {/* Speciální čip "Všechna města" - vždy první */}
+                      <Badge
+                        onClick={() => setSelectedCities([])}
+                        title="Všechna města"
+                        className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap transition-all ${
+                          selectedCities.length === 0
+                            ? 'bg-primary text-primary-foreground shadow-md'
+                            : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        Všechna města
+                      </Badge>
+                      
+                      {/* Čipy pro jednotlivá města - seřazené podle počtu akcí DESC */}
+                      {cities
+                        .sort((a, b) => b.count - a.count)
+                        .map((city) => {
+                          const isSelected = selectedCities.includes(city.city);
+                          const displayName = city.city.length > 20 ? `${city.city.substring(0, 20)}...` : city.city;
+                          return (
+                            <Badge
+                              key={city.city}
+                              onClick={() => toggleCity(city.city)}
+                              title={`${city.city} (${city.count} ${city.count === 1 ? 'akce' : city.count < 5 ? 'akce' : 'akcí'})`}
+                              className={`cursor-pointer px-3 py-1.5 text-xs md:text-sm whitespace-nowrap transition-all max-w-[160px] overflow-hidden text-ellipsis ${
+                                isSelected
+                                  ? 'bg-primary text-primary-foreground shadow-md'
+                                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                              }`}
+                            >
+                              {displayName} ({city.count})
+                              {isSelected && ' ✕'}
+                            </Badge>
+                          );
+                        })}
                     </div>
                   </div>
                 </div>
