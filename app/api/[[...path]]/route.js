@@ -201,28 +201,37 @@ async function handleRoute(request, { params }) {
       // FÁZE 5: Filtr podle konkrétního dne
       if (date) {
         const selectedDate = new Date(date);
+        selectedDate.setHours(0, 0, 0, 0);
         const nextDay = new Date(selectedDate);
         nextDay.setDate(nextDay.getDate() + 1);
         
-        // Nezobrazovat akce z minulosti
-        const now = new Date();
-        const effectiveStartDate = selectedDate < now ? now : selectedDate;
+        // Pro konkrétní den zobrazit všechny akce z toho dne (i již proběhlé dnes)
+        // Nezobrazovat jen když je celý den v minulosti
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
         
-        query.startAt = {
-          $gte: effectiveStartDate,
-          $lt: nextDay
-        };
+        if (selectedDate < today) {
+          // Celý den je v minulosti - nezobrazovat nic
+          query.startAt = { $gte: new Date('2099-01-01') }; // Prázdný výsledek
+        } else {
+          // Den je dnes nebo v budoucnosti - zobrazit všechny akce z tohoto dne
+          query.startAt = {
+            $gte: selectedDate,
+            $lt: nextDay
+          };
+        }
       }
-      // FÁZE 5: Filtr podle rozsahu (týden) - nezobrazovat minulé dny
+      // FÁZE 5: Filtr podle rozsahu (týden) - nezobrazovat minulé celé dny
       else if (dateFrom && dateTo) {
         const fromDate = new Date(dateFrom);
+        fromDate.setHours(0, 0, 0, 0);
         const toDate = new Date(dateTo);
-        toDate.setDate(toDate.getDate() + 1); // Včetně posledního dne
+        toDate.setDate(toDate.getDate() + 1);
         
-        // OPRAVA: Nezobrazovat akce z minulosti
-        // Pokud je dateFrom v minulosti, použij aktuální čas
-        const now = new Date();
-        const effectiveFromDate = fromDate < now ? now : fromDate;
+        // Pro rozsah: nezahrnovat celé minulé dny
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const effectiveFromDate = fromDate < today ? today : fromDate;
         
         query.startAt = {
           $gte: effectiveFromDate,
