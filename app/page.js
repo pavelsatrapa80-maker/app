@@ -698,7 +698,6 @@ export default function HomePage() {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
           {/* Detail vybrané akce - Modal na mobilu */}
           {selectedEvent && (
