@@ -52,7 +52,6 @@ export default function HomePage() {
   const [isSearching, setIsSearching] = useState(false);
   const [cities, setCities] = useState([]);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [showCategoryFilters, setShowCategoryFilters] = useState(false); // Kolaps pro kategorie
   const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: 'general_feedback', eventSlug: null, eventTitle: null });
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
@@ -791,12 +790,9 @@ export default function HomePage() {
                   </div>
                 </div>
                 
-                {/* Kategorie - Kolapsibilní sekce */}
+                {/* Kategorie - Vždy viditelné */}
                 <div className="mt-4 border-t pt-4">
-                  <button
-                    onClick={() => setShowCategoryFilters(!showCategoryFilters)}
-                    className="flex items-center justify-between w-full text-left group"
-                  >
+                  <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <Filter className="h-4 w-4 text-gray-500" />
                       <span className="text-sm font-medium text-gray-700">
@@ -808,44 +804,34 @@ export default function HomePage() {
                         )}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {selectedCategories.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCategories([]);
-                          }}
-                          className="h-7 text-xs hover:bg-red-100 hover:text-red-600"
-                        >
-                          Zrušit
-                        </Button>
-                      )}
-                      <span className={`text-gray-400 transition-transform ${showCategoryFilters ? 'rotate-180' : ''}`}>
-                        ▼
-                      </span>
-                    </div>
-                  </button>
+                    {selectedCategories.length > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedCategories([])}
+                        className="h-7 text-xs hover:bg-red-100 hover:text-red-600"
+                      >
+                        Zrušit
+                      </Button>
+                    )}
+                  </div>
                   
-                  {/* Kategorie checkboxy - zobrazí se po kliknutí */}
-                  {showCategoryFilters && (
-                    <div className="mt-3 flex flex-wrap gap-2 animate-in slide-in-from-top-2 duration-200">
-                      {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
-                        <button
-                          key={cat.value}
-                          onClick={() => toggleCategory(cat.value)}
-                          className={`px-3 py-2 rounded-full text-xs md:text-sm font-medium transition-all ${
-                            selectedCategories.includes(cat.value)
-                              ? `${cat.color} text-white shadow-md`
-                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
-                          }`}
-                        >
-                          {cat.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                  {/* Kategorie čipy - vždy viditelné */}
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.filter(cat => cat.value !== 'vše').map((cat) => (
+                      <button
+                        key={cat.value}
+                        onClick={() => toggleCategory(cat.value)}
+                        className={`px-3 py-2 rounded-full text-xs md:text-sm font-medium transition-all ${
+                          selectedCategories.includes(cat.value)
+                            ? `${cat.color} text-white shadow-md`
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 active:bg-gray-300'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </CardHeader>
             </Card>
