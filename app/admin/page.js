@@ -46,6 +46,11 @@ export default function AdminPage() {
   const [addingEvent, setAddingEvent] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [showEventsManager, setShowEventsManager] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [eventsSearch, setEventsSearch] = useState('');
+  const [duplicates, setDuplicates] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
 
   // Komprese a nahrání obrázku
   const handleImageUpload = async (e) => {
@@ -303,6 +308,103 @@ export default function AdminPage() {
     }
   };
 
+  // Načtení událostí pro správu
+  const fetchEvents = async (search = '') => {
+    if (!credentials) return;
+    setLoadingEvents(true);
+    
+    try {
+      const url = search 
+        ? `/api/admin/events?search=${encodeURIComponent(search)}&limit=50`
+        : '/api/admin/events?limit=50';
+        
+      const response = await fetch(url, {
+        headers: { 'Authorization': `Basic ${credentials}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setEvents(data.events || []);
+      }
+    } catch (error) {
+      console.error('Error fetching events:', error);
+    } finally {
+      setLoadingEvents(false);
+    }
+  };
+
+  // Načtení duplicit
+  const fetchDuplicates = async () => {
+    if (!credentials) return;
+    
+    try {
+      const response = await fetch('/api/admin/events/duplicates', {
+        headers: { 'Authorization': `Basic ${credentials}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setDuplicates(data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching duplicates:', error);
+    }
+  };
+
+  // Smazání události
+  const handleDeleteEvent = async (eventId, eventTitle) => {
+    if (!confirm(`Opravdu smazat akci?\n\n${eventTitle}\n\nID: ${eventId}`)) {
+      return;
+    }
+    
+    try {
+      const response = await fetch(`/api/admin/events/${eventId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Basic ${credentials}` }
+      });
+      
+      if (!response.ok) {
+        throw new Error('Chyba při mazání');
+      }
+      
+      const data = await response.json();
+      alert(`✅ ${data.message}`);
+      
+      // Refresh seznamu
+      await fetchEvents(eventsSearch);
+      await fetchDuplicates();
+      await fetchStats();
+      
+    } catch (error) {
+      alert('❌ Chyba: ' + error.message);
+    }
+  };
+
+  // Smazání události z feedbacku
+  const handleDeleteEventFromFeedback = async (eventId, eventTitle) => {
+    await handleDeleteEvent(eventId, eventTitle);
+    // Refresh feedback list
+    await fetchFeedback();
+  };
+
+  // Při otevření správy událostí načti data
+  useEffect(() => {
+    if (showEventsManager && credentials) {
+      fetchEvents();
+      fetchDuplicates();
+    }
+  }, [showEventsManager, credentials]);
+
+  // Live search
+  useEffect(() => {
+    if (showEventsManager && credentials) {
+      const timer = setTimeout(() => {
+        fetchEvents(eventsSearch);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [eventsSearch, showEventsManager, credentials]);
+
   if (authError) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -385,6 +487,25 @@ export default function AdminPage() {
             </Card>
           </div>
         )}
+
+
+        {/* Správa událostí - toggle button */}
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>🗑️ Správa událostí</CardTitle>
+                <CardDescription>Mazání duplicit a problémových událostí</CardDescription>
+              </div>
+              <Button
+                onClick={() => setShowEventsManager(!showEventsManager)}
+                variant={showEventsManager ? 'secondary' : 'default'}
+              >
+                {showEventsManager ? 'Zavřít' : 'Otevřít správu'}
+              </Button>
+            </div>
+          </CardHeader>
+        </Card>
 
         {/* Manuální přidání události */}
         <Card className="mb-8">
@@ -1121,8 +1242,21 @@ export default function AdminPage() {
                           </div>
                           
                           {item.type === 'event_issue' && item.eventTitle && (
-                            <div className="text-sm font-medium mb-1">
-                              Akce: <a href={`/akce/${item.eventSlug}`} className="text-blue-600 hover:underline">{item.eventTitle}</a>
+                            <div className="text-sm mb-1">
+                              <div className="font-medium">
+                                Akce: <a href={`/akce/${item.eventSlug}`} target="_blank" rel="noopener" className="text-blue-600 hover:underline">{item.eventTitle}</a>
+                              </div>
+                              {item.eventId && (
+                                <div className="text-xs text-gray-500 mt-1 font-mono">
+                                  Event ID: {item.eventId}
+                                  <button
+                                    onClick={() => handleDeleteEventFromFeedback(item.eventId, item.eventTitle)}
+                                    className="ml-2 text-red-600 hover:text-red-800 hover:underline"
+                                  >
+                                    Smazat akci
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           )}
                           
@@ -1261,6 +1395,114 @@ export default function AdminPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Správa událostí */}
+        {showEventsManager && (
+          <Card className="mt-8">
+            <CardHeader>
+              <CardTitle>🗑️ Správa událostí</CardTitle>
+              <CardDescription>Vyhledejte a smažte duplicitní nebo chybné události</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* Search */}
+              <div className="mb-6">
+                <Input
+                  type="text"
+                  placeholder="Hledat událost podle názvu, místa..."
+                  value={eventsSearch}
+                  onChange={(e) => setEventsSearch(e.target.value)}
+                  className="max-w-md"
+                />
+              </div>
+
+              {/* Duplicates Section */}
+              {duplicates.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3 text-red-600">
+                    ⚠️ Nalezené duplicity ({duplicates.length})
+                  </h3>
+                  <div className="space-y-4">
+                    {duplicates.map((dup, idx) => (
+                      <div key={idx} className="p-4 border-2 border-red-200 rounded-lg bg-red-50">
+                        <div className="text-sm font-medium mb-2">
+                          {dup.count}× duplicitní události:
+                        </div>
+                        <div className="space-y-2">
+                          {dup.events.map((event) => (
+                            <div key={event.id} className="flex items-center justify-between p-2 bg-white rounded">
+                              <div className="flex-1">
+                                <div className="font-medium">{event.title}</div>
+                                <div className="text-xs text-gray-600">
+                                  {new Date(event.startAt).toLocaleDateString('cs-CZ')} • {event.city} • {event.sourceName}
+                                </div>
+                                <div className="text-xs text-gray-400 font-mono">ID: {event.id}</div>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => handleDeleteEvent(event.id, event.title)}
+                              >
+                                Smazat
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Events List */}
+              <div>
+                <h3 className="text-lg font-semibold mb-3">
+                  Všechny události ({events.length})
+                </h3>
+                
+                {loadingEvents ? (
+                  <div className="text-center py-8 text-gray-500">Načítání...</div>
+                ) : events.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    Žádné události nenalezeny
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                    {events.map((event) => (
+                      <div key={event.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
+                        <div className="flex-1">
+                          <div className="font-medium">{event.title}</div>
+                          <div className="text-sm text-gray-600">
+                            {new Date(event.startAt).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' })} • {event.city}
+                          </div>
+                          <div className="text-xs text-gray-400">
+                            {event.sourceName}
+                            <span className="font-mono ml-2">ID: {event.id}</span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => window.open(`/akce/${event.slug}`, '_blank')}
+                          >
+                            Zobrazit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDeleteEvent(event.id, event.title)}
+                          >
+                            Smazat
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Action Buttons */}
         <Card className="mt-8">

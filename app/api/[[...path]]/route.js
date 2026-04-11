@@ -552,6 +552,145 @@ async function handleRoute(request, { params }) {
       }
     }
 
+    // GET /api/admin/events - Seznam všech událostí (pro správu)
+    if (route === '/admin/events' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      try {
+        const { searchParams } = new URL(request.url);
+        const search = searchParams.get('search');
+        const limit = parseInt(searchParams.get('limit') || '50');
+        const page = parseInt(searchParams.get('page') || '1');
+        
+        const query = { status: 'active' };
+        
+        // Live search
+        if (search && search.trim()) {
+          const searchRegex = new RegExp(search.trim(), 'i');
+          query.$or = [
+            { title: searchRegex },
+            { venueName: searchRegex },
+            { city: searchRegex },
+          ];
+        }
+
+        const skip = (page - 1) * limit;
+        
+        const [events, total] = await Promise.all([
+          Event.find(query)
+            .sort({ startAt: -1 })
+            .skip(skip)
+            .limit(limit)
+            .lean(),
+          Event.countDocuments(query)
+        ]);
+
+        return handleCORS(NextResponse.json({
+          events,
+          total,
+          page,
+          pages: Math.ceil(total / limit)
+        }));
+
+      } catch (error) {
+        console.error('Error fetching events:', error);
+        return handleCORS(NextResponse.json(
+          { error: error.message },
+          { status: 500 }
+        ));
+      }
+    }
+
+    // DELETE /api/admin/events/:id - Smazání události
+    if (route.match(/^\/admin\/events\/[^/]+$/) && method === 'DELETE') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      try {
+        const eventId = route.split('/')[3];
+        
+        // Najdi a smaž událost
+        const deletedEvent = await Event.findOneAndDelete({ id: eventId });
+        
+        if (!deletedEvent) {
+          return handleCORS(NextResponse.json(
+            { error: 'Událost nenalezena' },
+            { status: 404 }
+          ));
+        }
+
+        return handleCORS(NextResponse.json({
+          message: 'Událost úspěšně smazána',
+          event: {
+            id: deletedEvent.id,
+            title: deletedEvent.title,
+            slug: deletedEvent.slug
+          }
+        }));
+
+      } catch (error) {
+        console.error('Error deleting event:', error);
+        return handleCORS(NextResponse.json(
+          { error: error.message },
+          { status: 500 }
+        ));
+      }
+    }
+
+    // GET /api/admin/events/duplicates - Najdi duplicitní události
+    if (route === '/admin/events/duplicates' && method === 'GET') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(new NextResponse('Unauthorized', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Basic realm="Admin"' }
+        }));
+      }
+
+      try {
+        // Najdi události se stejným hash (= duplikáty)
+        const duplicates = await Event.aggregate([
+          { $match: { status: 'active' } },
+          {
+            $group: {
+              _id: '$hash',
+              count: { $sum: 1 },
+              events: {
+                $push: {
+                  id: '$id',
+                  title: '$title',
+                  slug: '$slug',
+                  startAt: '$startAt',
+                  city: '$city',
+                  sourceName: '$sourceName'
+                }
+              }
+            }
+          },
+          { $match: { count: { $gt: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 50 }
+        ]);
+
+        return handleCORS(NextResponse.json(duplicates));
+
+      } catch (error) {
+        console.error('Error finding duplicates:', error);
+        return handleCORS(NextResponse.json(
+          { error: error.message },
+          { status: 500 }
+        ));
+      }
+    }
+
     // POST /api/admin/init - Inicializace zdrojů (pro první spuštění)
     if (route === '/admin/init' && method === 'POST') {
       if (!checkBasicAuth(request)) {
@@ -1064,6 +1203,16 @@ async function handleRoute(request, { params }) {
         feedbackData.eventSlug = eventSlug;
         feedbackData.eventTitle = eventTitle;
         if (issueType) feedbackData.issueType = issueType;
+        
+        // Najdi event ID podle slug pro snadné mazání z admin panelu
+        try {
+          const event = await Event.findOne({ slug: eventSlug }, { id: 1 });
+          if (event) {
+            feedbackData.eventId = event.id;
+          }
+        } catch (error) {
+          console.error('Error finding event ID:', error);
+        }
       }
       
       if (type === 'general_feedback' && rating) {
