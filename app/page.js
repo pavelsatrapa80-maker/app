@@ -11,7 +11,7 @@ import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
 import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
 import FeedbackModal from '@/components/FeedbackModal';
-import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare, SlidersHorizontal } from 'lucide-react';
+import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare, SlidersHorizontal, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +66,8 @@ export default function HomePage() {
   const [showCalendar, setShowCalendar] = useState(false); // Toggle pro kalendář - defaultně skrytý
   const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
   const [displayLimit, setDisplayLimit] = useState(20); // FÁZE 2: Paginace - zobrazit prvních 20 akcí
+  const [selectedWeek, setSelectedWeek] = useState(null); // FÁZE 5: Rychlé volby týdnů ('thisWeek', 'nextWeek', null)
+  const [selectedDate, setSelectedDate] = useState(null); // FÁZE 5: Vybraný konkrétní den
 
   // Helper funkce pro získání začátku aktuálního týdne (pondělí)
   const getStartOfWeek = () => {
@@ -264,6 +266,20 @@ export default function HomePage() {
         return [...prev, cityValue];
       }
     });
+  };
+
+  // FÁZE 5 - Handler pro rychlé volby týdnů
+  const handleWeekSelect = (weekType) => {
+    if (selectedWeek === weekType) {
+      // Toggle: pokud je už vybraný, zruš výběr
+      setSelectedWeek(null);
+      setSelectedDate(null);
+    } else {
+      setSelectedWeek(weekType);
+      setSelectedDate(null); // Zruš individuální den při výběru týdne
+      trackFilterUse('week', weekType);
+    }
+    setDisplayLimit(20); // Reset paginace
   };
 
   // Debounced search - hledá při psaní s 300ms zpožděním
@@ -536,6 +552,68 @@ export default function HomePage() {
                           })}
                       </div>
                     </div>
+                  </div>
+                </div>
+                
+                {/* FÁZE 5 - Filtr Den: Řádek 1 (Rychlé volby týdnů) */}
+                <div className="mt-4 border-t pt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Calendar className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                    <span className="text-sm font-medium text-gray-700">Den</span>
+                  </div>
+                  
+                  {/* Řádek 1: Rychlé volby týdnů */}
+                  <div className="flex gap-2 mb-3">
+                    {/* Tlačítko "Tento týden" */}
+                    <Button
+                      onClick={() => handleWeekSelect('thisWeek')}
+                      variant={selectedWeek === 'thisWeek' ? 'default' : 'outline'}
+                      size="sm"
+                      className={`flex-1 h-9 text-xs md:text-sm font-semibold transition-all ${
+                        selectedWeek === 'thisWeek'
+                          ? 'bg-primary text-white shadow-md'
+                          : 'bg-white text-gray-700 border-gray-300 hover:border-primary'
+                      }`}
+                    >
+                      <span>Tento týden</span>
+                      {selectedWeek === 'thisWeek' && (
+                        <Check className="ml-1.5 h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                    
+                    {/* Tlačítko "Příští týden" */}
+                    <Button
+                      onClick={() => handleWeekSelect('nextWeek')}
+                      variant={selectedWeek === 'nextWeek' ? 'default' : 'outline'}
+                      size="sm"
+                      className={`flex-1 h-9 text-xs md:text-sm font-semibold transition-all ${
+                        selectedWeek === 'nextWeek'
+                          ? 'bg-primary text-white shadow-md'
+                          : 'bg-white text-gray-700 border-gray-300 hover:border-primary'
+                      }`}
+                    >
+                      <span>Příští týden</span>
+                      {selectedWeek === 'nextWeek' && (
+                        <Check className="ml-1.5 h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                    
+                    {/* Tlačítko "Vše" */}
+                    <Button
+                      onClick={() => handleWeekSelect(null)}
+                      variant={selectedWeek === null ? 'default' : 'outline'}
+                      size="sm"
+                      className={`flex-1 h-9 text-xs md:text-sm font-semibold transition-all ${
+                        selectedWeek === null
+                          ? 'bg-primary text-white shadow-md'
+                          : 'bg-white text-gray-700 border-gray-300 hover:border-primary'
+                      }`}
+                    >
+                      <span>Vše</span>
+                      {selectedWeek === null && (
+                        <Check className="ml-1.5 h-3.5 w-3.5" />
+                      )}
+                    </Button>
                   </div>
                 </div>
                 
