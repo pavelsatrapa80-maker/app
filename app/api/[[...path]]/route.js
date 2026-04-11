@@ -204,19 +204,28 @@ async function handleRoute(request, { params }) {
         const nextDay = new Date(selectedDate);
         nextDay.setDate(nextDay.getDate() + 1);
         
+        // Nezobrazovat akce z minulosti
+        const now = new Date();
+        const effectiveStartDate = selectedDate < now ? now : selectedDate;
+        
         query.startAt = {
-          $gte: selectedDate,
+          $gte: effectiveStartDate,
           $lt: nextDay
         };
       }
-      // FÁZE 5: Filtr podle rozsahu (týden)
+      // FÁZE 5: Filtr podle rozsahu (týden) - nezobrazovat minulé dny
       else if (dateFrom && dateTo) {
         const fromDate = new Date(dateFrom);
         const toDate = new Date(dateTo);
         toDate.setDate(toDate.getDate() + 1); // Včetně posledního dne
         
+        // OPRAVA: Nezobrazovat akce z minulosti
+        // Pokud je dateFrom v minulosti, použij aktuální čas
+        const now = new Date();
+        const effectiveFromDate = fromDate < now ? now : fromDate;
+        
         query.startAt = {
-          $gte: fromDate,
+          $gte: effectiveFromDate,
           $lt: toDate
         };
       }
