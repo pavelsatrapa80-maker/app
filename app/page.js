@@ -11,7 +11,7 @@ import { cs } from 'date-fns/locale';
 import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytics';
 import { EventCardSkeleton, CalendarSkeleton } from '@/components/Skeletons';
 import FeedbackModal from '@/components/FeedbackModal';
-import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare } from 'lucide-react';
+import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -423,13 +423,13 @@ export default function HomePage() {
                 </Button>
               )}
               
-              {/* Toggle tlačítko pro Kalendář - barevné! */}
+              {/* Toggle tlačítko pro Filtr - barevné s ikonou posuvníků! */}
               <Button 
                 onClick={() => setShowCalendar(!showCalendar)}
                 className="h-10 px-4 flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg font-semibold"
               >
-                <Calendar className="h-4 w-4" />
-                <span className="hidden sm:inline">Kalendář</span>
+                <SlidersHorizontal className="h-4 w-4" />
+                <span className="hidden sm:inline">Filtr</span>
                 <span className="ml-1 text-xs">{showCalendar ? '▲' : '▼'}</span>
               </Button>
             </div>
