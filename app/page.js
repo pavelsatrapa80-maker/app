@@ -147,26 +147,18 @@ export default function HomePage() {
     const clickedDate = new Date(chipDate);
     clickedDate.setHours(0, 0, 0, 0);
     
-    console.log('🖱️ handleDayClick called:', {
-      chipDate: chipDate.toISOString(),
-      clickedDate: clickedDate.toISOString(),
-      currentSelectedDate: selectedDate ? selectedDate.toISOString() : null
-    });
-    
     // Toggle: pokud je den už vybraný, zruš výběr
     if (selectedDate) {
       const currentSelected = new Date(selectedDate);
       currentSelected.setHours(0, 0, 0, 0);
       
       if (currentSelected.getTime() === clickedDate.getTime()) {
-        console.log('⏹️ Toggle OFF - den už byl vybraný');
         setSelectedDate(null);
         return;
       }
     }
     
     // Vyber nový den a zruš týdenní volbu
-    console.log('✅ Nastavuji nový selectedDate:', clickedDate.toISOString());
     setSelectedDate(clickedDate);
     setSelectedWeek(null);
     setDisplayLimit(20); // Reset paginace
@@ -463,10 +455,6 @@ export default function HomePage() {
 
   // FÁZE 5: useEffect pro sledování změn data a týdne
   useEffect(() => {
-    console.log('🔄 FÁZE 5 useEffect triggered:', { 
-      selectedDate: selectedDate ? selectedDate.toISOString() : null, 
-      selectedWeek 
-    });
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
     setDisplayLimit(20); // Reset paginace
   }, [selectedDate, selectedWeek]);
@@ -801,7 +789,6 @@ export default function HomePage() {
                             key={index}
                             onClick={() => {
                               if (!chip.isEmpty) {
-                                console.log('🖱️ Čip kliknutý:', chip.label, dateTimestamp);
                                 handleDayClick(chip.date);
                               }
                             }}
