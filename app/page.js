@@ -63,6 +63,7 @@ export default function HomePage() {
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
   const [isCurrentWeek, setIsCurrentWeek] = useState(true); // Pro disable "Předchozí" tlačítka
+  const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
 
   // Helper funkce pro získání začátku aktuálního týdne (pondělí)
   const getStartOfWeek = () => {
@@ -74,6 +75,16 @@ export default function HomePage() {
     monday.setHours(0, 0, 0, 0);
     return monday;
   };
+
+  // Počet aktivních filtrů (Krok 1)
+  const getActiveFiltersCount = () => {
+    let count = 0;
+    if (selectedCities.length > 0) count += selectedCities.length;
+    if (selectedCategories.length > 0) count += selectedCategories.length;
+    return count;
+  };
+
+  const activeFiltersCount = getActiveFiltersCount();
 
   // Sdílení události
   const handleShareEvent = async (event) => {
