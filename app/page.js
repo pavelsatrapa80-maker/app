@@ -63,6 +63,7 @@ export default function HomePage() {
   const [isRefreshing, setIsRefreshing] = useState(false); // Pull-to-refresh state
   const [pullDistance, setPullDistance] = useState(0); // Vzdálenost pull
   const [isCurrentWeek, setIsCurrentWeek] = useState(true); // Pro disable "Předchozí" tlačítka
+  const [showCalendar, setShowCalendar] = useState(false); // Toggle pro kalendář - defaultně skrytý
   const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
 
   // Helper funkce pro získání začátku aktuálního týdne (pondělí)
@@ -422,20 +423,14 @@ export default function HomePage() {
                 </Button>
               )}
               
-              {/* Toggle tlačítko Filtr (Krok 2) */}
+              {/* Toggle tlačítko pro Kalendář - barevné! */}
               <Button 
-                onClick={() => setShowFilters(!showFilters)}
-                variant={showFilters ? "default" : "outline"}
-                className="h-10 px-4 flex items-center gap-2 whitespace-nowrap"
+                onClick={() => setShowCalendar(!showCalendar)}
+                className="h-10 px-4 flex items-center gap-2 whitespace-nowrap bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg font-semibold"
               >
-                <Filter className="h-4 w-4" />
-                <span className="hidden sm:inline">Filtr</span>
-                {activeFiltersCount > 0 && (
-                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
-                    {activeFiltersCount}
-                  </Badge>
-                )}
-                <span className="text-xs">{showFilters ? '▲' : '▼'}</span>
+                <Calendar className="h-4 w-4" />
+                <span className="hidden sm:inline">Kalendář</span>
+                <span className="ml-1 text-xs">{showCalendar ? '▲' : '▼'}</span>
               </Button>
             </div>
           </div>
@@ -472,8 +467,8 @@ export default function HomePage() {
         )}
 
         <div className="space-y-4">
-          {/* Hlavní obsah - Kalendář */}
-          <div>
+          {/* Hlavní obsah - Kalendář (toggle pomocí CSS) */}
+          <div style={{ display: showCalendar ? 'block' : 'none' }}>
             <Card>
               <CardHeader className="pb-3">
                 <div className="space-y-3">
