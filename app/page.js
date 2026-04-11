@@ -618,8 +618,8 @@ export default function HomePage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2 text-base md:text-lg">
-                      <Calendar className="h-4 w-4 md:h-5 md:w-5" />
-                      Kalendář akcí
+                      <SlidersHorizontal className="h-4 w-4 md:h-5 md:w-5" />
+                      Filtr akcí
                     </CardTitle>
                   </div>
                   
