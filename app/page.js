@@ -88,6 +88,74 @@ export default function HomePage() {
     return count;
   };
 
+  // FÁZE 5 - Helper funkce pro generování čipů dnů
+  const generateDayChips = () => {
+    const chips = [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    for (let i = 0; i < 14; i++) {
+      const date = new Date(today);
+      date.setDate(today.getDate() + i);
+      
+      // Získat název dne
+      let dayLabel = '';
+      if (i === 0) {
+        dayLabel = 'Dnes';
+      } else if (i === 1) {
+        dayLabel = 'Zítra';
+      } else {
+        // Zkratka dne (Po, Út, St, Čt, Pá, So, Ne)
+        const dayNames = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+        dayLabel = dayNames[date.getDay()];
+      }
+      
+      // Spočítat akce pro tento den
+      const eventCount = upcomingEvents.filter(event => {
+        const eventDate = new Date(event.startAt);
+        eventDate.setHours(0, 0, 0, 0);
+        return eventDate.getTime() === date.getTime();
+      }).length;
+      
+      // Zkontrolovat, zda je den aktivní
+      const isActive = selectedDate && 
+                      new Date(selectedDate).setHours(0,0,0,0) === date.getTime();
+      
+      chips.push({
+        date: date,
+        label: dayLabel,
+        dayNumber: date.getDate(),
+        eventCount: eventCount,
+        isActive: isActive,
+        isEmpty: eventCount === 0
+      });
+    }
+    
+    return chips;
+  };
+
+  // FÁZE 5 - Handler pro kliknutí na čip dne
+  const handleDayClick = (chipDate) => {
+    const clickedDate = new Date(chipDate);
+    clickedDate.setHours(0, 0, 0, 0);
+    
+    // Toggle: pokud je den už vybraný, zruš výběr
+    if (selectedDate) {
+      const currentSelected = new Date(selectedDate);
+      currentSelected.setHours(0, 0, 0, 0);
+      
+      if (currentSelected.getTime() === clickedDate.getTime()) {
+        setSelectedDate(null);
+        return;
+      }
+    }
+    
+    // Vyber nový den a zruš týdenní volbu
+    setSelectedDate(clickedDate);
+    setSelectedWeek(null);
+    setDisplayLimit(20); // Reset paginace
+  };
+
   const activeFiltersCount = getActiveFiltersCount();
 
   // Sdílení události
@@ -614,6 +682,50 @@ export default function HomePage() {
                         <Check className="ml-1.5 h-3.5 w-3.5" />
                       )}
                     </Button>
+                  </div>
+                  
+                  {/* Řádek 2: Horizontální scrollovatelné čipy dnů */}
+                  <div className="relative -mx-4 px-4 md:mx-0 md:px-0">
+                    <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory">
+                      {generateDayChips().map((chip, index) => (
+                        <button
+                          key={index}
+                          onClick={() => !chip.isEmpty && handleDayClick(chip.date)}
+                          disabled={chip.isEmpty}
+                          className={`
+                            min-w-[56px] h-16 rounded-xl px-2 py-1.5
+                            flex flex-col items-center justify-center gap-0.5
+                            flex-shrink-0 snap-start transition-all
+                            ${chip.isActive 
+                              ? 'bg-primary text-white shadow-md' 
+                              : chip.isEmpty
+                                ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed'
+                                : 'bg-white text-gray-900 border border-gray-200 hover:border-primary cursor-pointer'
+                            }
+                          `}
+                        >
+                          {/* Řádek 1: Název dne */}
+                          <span className="text-[11px] font-semibold uppercase leading-tight">
+                            {chip.label}
+                          </span>
+                          
+                          {/* Řádek 2: Číslo dne */}
+                          <span className="text-sm font-bold leading-tight">
+                            {chip.dayNumber}.
+                          </span>
+                          
+                          {/* Řádek 3: Počet akcí */}
+                          <span className={`text-[11px] leading-tight ${
+                            chip.isActive ? 'text-white' : 'text-gray-600'
+                          }`}>
+                            {chip.eventCount}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    
+                    {/* Fade gradient vpravo */}
+                    <div className="absolute top-0 right-0 w-8 h-full bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden" />
                   </div>
                 </div>
                 
