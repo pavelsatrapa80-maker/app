@@ -1248,11 +1248,14 @@ export default function AdminPage() {
                                 Akce: <a href={`/akce/${item.eventSlug}`} target="_blank" rel="noopener" className="text-blue-600 hover:underline">{item.eventTitle}</a>
                               </div>
                               {item.eventId && (
-                                <div className="text-xs text-gray-500 mt-1 font-mono">
-                                  Event ID: {item.eventId}
+                                <div className="mt-2 p-2 bg-gray-100 rounded border border-gray-300">
+                                  <div className="text-xs font-semibold text-gray-700 mb-1">Event ID v databázi:</div>
+                                  <div className="text-sm font-mono text-gray-900 break-all">
+                                    {item.eventId}
+                                  </div>
                                   <button
                                     onClick={() => handleDeleteEventFromFeedback(item.eventId, item.eventTitle)}
-                                    className="ml-2 text-red-600 hover:text-red-800 hover:underline"
+                                    className="mt-2 text-xs text-red-600 hover:text-red-800 hover:underline"
                                   >
                                     Smazat akci
                                   </button>
