@@ -65,6 +65,7 @@ export default function HomePage() {
   const [isCurrentWeek, setIsCurrentWeek] = useState(true); // Pro disable "Předchozí" tlačítka
   const [showCalendar, setShowCalendar] = useState(false); // Toggle pro kalendář - defaultně skrytý
   const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
+  const [displayLimit, setDisplayLimit] = useState(20); // FÁZE 2: Paginace - zobrazit prvních 20 akcí
 
   // Helper funkce pro získání začátku aktuálního týdne (pondělí)
   const getStartOfWeek = () => {
@@ -276,6 +277,8 @@ export default function HomePage() {
         fetchEvents(selectedCategories, selectedCities);
         fetchUpcomingEvents(selectedCategories, selectedCities);
       }
+      // FÁZE 2: Reset paginace při změně search
+      setDisplayLimit(20);
     }, 300);
 
     return () => clearTimeout(delaySearch);
@@ -330,6 +333,9 @@ export default function HomePage() {
     fetchEvents(selectedCategories, selectedCities, searchQuery);
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
     fetchCities();
+    
+    // FÁZE 2: Reset paginace při změně filtrů
+    setDisplayLimit(20);
     
     // Track page view on mount
     trackPageView('/');
@@ -667,7 +673,14 @@ export default function HomePage() {
           <Card className="mt-4">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base md:text-lg">Nadcházející akce</CardTitle>
-                <CardDescription className="text-xs md:text-sm">Nejbližších 6 akcí</CardDescription>
+                <CardDescription className="text-xs md:text-sm">
+                  {/* FÁZE 2: Dynamické počítadlo zobrazených akcí */}
+                  {upcomingEvents.length > 0 ? (
+                    `Zobrazeno: 1–${Math.min(displayLimit, upcomingEvents.length)} z ${upcomingEvents.length} akcí`
+                  ) : (
+                    'Žádné akce'
+                  )}
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-3 md:p-6">
                 <div className="grid gap-3 md:grid-cols-2 md:gap-4">
@@ -682,20 +695,36 @@ export default function HomePage() {
                       Žádné nadcházející akce
                     </div>
                   ) : (
-                    upcomingEvents.map((event) => (
-                      <EventCard 
-                        key={event.id} 
-                        event={event}
-                        onReportClick={(evt) => setFeedbackModal({ 
-                          isOpen: true, 
-                          type: 'event_issue', 
-                          eventSlug: evt.slug, 
-                          eventTitle: evt.title 
-                        })}
-                      />
-                    ))
+                    <>
+                      {/* FÁZE 2: Zobrazit pouze prvních displayLimit akcí */}
+                      {upcomingEvents.slice(0, displayLimit).map((event) => (
+                        <EventCard 
+                          key={event.id} 
+                          event={event}
+                          onReportClick={(evt) => setFeedbackModal({ 
+                            isOpen: true, 
+                            type: 'event_issue', 
+                            eventSlug: evt.slug, 
+                            eventTitle: evt.title 
+                          })}
+                        />
+                      ))}
+                    </>
                   )}
                 </div>
+                
+                {/* FÁZE 2: Tlačítko "Načíst dalších 20" */}
+                {upcomingEvents.length > displayLimit && (
+                  <div className="mt-4 text-center">
+                    <Button 
+                      onClick={() => setDisplayLimit(prev => prev + 20)}
+                      variant="outline"
+                      className="w-full md:w-auto"
+                    >
+                      Načíst dalších 20
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
