@@ -67,7 +67,13 @@ export default function HomePage() {
   const [showFilters, setShowFilters] = useState(false); // Toggle pro zobrazení filtru (Krok 1)
   const [displayLimit, setDisplayLimit] = useState(20); // FÁZE 2: Paginace - zobrazit prvních 20 akcí
   const [selectedWeek, setSelectedWeek] = useState(null); // FÁZE 5: Rychlé volby týdnů ('thisWeek', 'nextWeek', null)
-  const [selectedDate, setSelectedDate] = useState(null); // FÁZE 5: Vybraný konkrétní den
+  
+  // FÁZE 5: Vybraný konkrétní den - defaultně "Dnes"
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+  });
 
   // Helper funkce pro získání začátku aktuálního týdne (pondělí)
   const getStartOfWeek = () => {
@@ -338,14 +344,24 @@ export default function HomePage() {
 
   // FÁZE 5 - Handler pro rychlé volby týdnů
   const handleWeekSelect = (weekType) => {
-    if (selectedWeek === weekType) {
-      // Toggle: pokud je už vybraný, zruš výběr
+    if (weekType === null) {
+      // Klik na "Vše" - reset na dnešní datum
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      setSelectedDate(today);
       setSelectedWeek(null);
-      setSelectedDate(null);
     } else {
-      setSelectedWeek(weekType);
-      setSelectedDate(null); // Zruš individuální den při výběru týdne
-      trackFilterUse('week', weekType);
+      if (selectedWeek === weekType) {
+        // Toggle: pokud je už vybraný, reset na dnes
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        setSelectedDate(today);
+        setSelectedWeek(null);
+      } else {
+        setSelectedWeek(weekType);
+        setSelectedDate(null); // Zruš individuální den při výběru týdne
+        trackFilterUse('week', weekType);
+      }
     }
     setDisplayLimit(20); // Reset paginace
   };
