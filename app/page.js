@@ -404,13 +404,13 @@ export default function HomePage() {
               </div>
             </div>
             
-            {/* Vyhledávání - Full width on mobile */}
-            <div className="flex gap-2 w-full md:w-96">
+            {/* Vyhledávání + Filtr tlačítko - Full width on mobile */}
+            <div className="flex gap-2 w-full md:w-auto">
               <Input
                 placeholder="Hledat akci, místo nebo interpret..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 h-10"
+                className="flex-1 md:w-64 h-10"
               />
               {searchQuery && (
                 <Button 
@@ -421,6 +421,22 @@ export default function HomePage() {
                   ✕
                 </Button>
               )}
+              
+              {/* Toggle tlačítko Filtr (Krok 2) */}
+              <Button 
+                onClick={() => setShowFilters(!showFilters)}
+                variant={showFilters ? "default" : "outline"}
+                className="h-10 px-4 flex items-center gap-2 whitespace-nowrap"
+              >
+                <Filter className="h-4 w-4" />
+                <span className="hidden sm:inline">Filtr</span>
+                {activeFiltersCount > 0 && (
+                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
+                    {activeFiltersCount}
+                  </Badge>
+                )}
+                <span className="text-xs">{showFilters ? '▲' : '▼'}</span>
+              </Button>
             </div>
           </div>
         </div>
