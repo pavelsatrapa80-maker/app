@@ -137,7 +137,7 @@ export default function HomePage() {
       // Načteme data bez změny loading state
       const [eventsRes, upcomingRes, citiesRes] = await Promise.all([
         fetch(`/api/events?${params.toString()}`),
-        fetch(`/api/events/upcoming?limit=6&${params.toString()}`),
+        fetch(`/api/events/upcoming?${params.toString()}`), // FÁZE 1: Odstraněn limit=6
         fetch('/api/cities')
       ]);
       
@@ -190,7 +190,7 @@ export default function HomePage() {
   const fetchUpcomingEvents = async (categories = [], cities = [], searchQuery = '') => {
     try {
       const params = new URLSearchParams();
-      params.append('limit', '6');
+      // FÁZE 1: Odstraněn limit 6 - zobrazí se všechny nadcházející akce
       
       if (categories.length > 0) {
         params.append('category', categories.join(','));
