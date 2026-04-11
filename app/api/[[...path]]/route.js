@@ -189,11 +189,37 @@ async function handleRoute(request, { params }) {
       const category = searchParams.get('category');
       const cities = searchParams.get('cities'); // Multi-select měst
       const search = searchParams.get('search');
+      const date = searchParams.get('date'); // FÁZE 5: Konkrétní den (YYYY-MM-DD)
+      const dateFrom = searchParams.get('dateFrom'); // FÁZE 5: Od data (rozsah)
+      const dateTo = searchParams.get('dateTo'); // FÁZE 5: Do data (rozsah)
 
       const query = {
         status: 'active',
         startAt: { $gte: new Date() }
       };
+      
+      // FÁZE 5: Filtr podle konkrétního dne
+      if (date) {
+        const selectedDate = new Date(date);
+        const nextDay = new Date(selectedDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        
+        query.startAt = {
+          $gte: selectedDate,
+          $lt: nextDay
+        };
+      }
+      // FÁZE 5: Filtr podle rozsahu (týden)
+      else if (dateFrom && dateTo) {
+        const fromDate = new Date(dateFrom);
+        const toDate = new Date(dateTo);
+        toDate.setDate(toDate.getDate() + 1); // Včetně posledního dne
+        
+        query.startAt = {
+          $gte: fromDate,
+          $lt: toDate
+        };
+      }
       
       // Filtry
       if (category && category !== 'vše') {

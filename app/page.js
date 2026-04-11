@@ -264,7 +264,7 @@ export default function HomePage() {
   };
 
   // Načíst nadcházející akce
-  const fetchUpcomingEvents = async (categories = [], cities = [], searchQuery = '') => {
+  const fetchUpcomingEvents = async (categories = [], cities = [], searchQuery = '', dateFilter = null, weekFilter = null) => {
     try {
       const params = new URLSearchParams();
       // FÁZE 1: Odstraněn limit 6 - zobrazí se všechny nadcházející akce
@@ -279,6 +279,45 @@ export default function HomePage() {
       
       if (searchQuery.trim()) {
         params.append('search', searchQuery.trim());
+      }
+      
+      // FÁZE 5: Přidat filtr podle data
+      if (dateFilter) {
+        // Konkrétní den
+        const dateStr = format(dateFilter, 'yyyy-MM-dd');
+        params.append('date', dateStr);
+      } else if (weekFilter === 'thisWeek') {
+        // Tento týden (pondělí - neděle)
+        const today = new Date();
+        const dayOfWeek = today.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        
+        const monday = new Date(today);
+        monday.setDate(today.getDate() + diff);
+        monday.setHours(0, 0, 0, 0);
+        
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        sunday.setHours(23, 59, 59, 999);
+        
+        params.append('dateFrom', format(monday, 'yyyy-MM-dd'));
+        params.append('dateTo', format(sunday, 'yyyy-MM-dd'));
+      } else if (weekFilter === 'nextWeek') {
+        // Příští týden
+        const today = new Date();
+        const dayOfWeek = today.getDay();
+        const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+        
+        const nextMonday = new Date(today);
+        nextMonday.setDate(today.getDate() + diff + 7);
+        nextMonday.setHours(0, 0, 0, 0);
+        
+        const nextSunday = new Date(nextMonday);
+        nextSunday.setDate(nextMonday.getDate() + 6);
+        nextSunday.setHours(23, 59, 59, 999);
+        
+        params.append('dateFrom', format(nextMonday, 'yyyy-MM-dd'));
+        params.append('dateTo', format(nextSunday, 'yyyy-MM-dd'));
       }
       
       const response = await fetch(`/api/events/upcoming?${params.toString()}`);
@@ -371,11 +410,11 @@ export default function HomePage() {
     const delaySearch = setTimeout(() => {
       if (searchQuery.trim()) {
         fetchEvents(selectedCategories, selectedCities, searchQuery);
-        fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
+        fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
       } else {
         // Pokud je search prázdný, načti normální data
         fetchEvents(selectedCategories, selectedCities);
-        fetchUpcomingEvents(selectedCategories, selectedCities);
+        fetchUpcomingEvents(selectedCategories, selectedCities, '', selectedDate, selectedWeek);
       }
       // FÁZE 2: Reset paginace při změně search
       setDisplayLimit(20);
@@ -383,6 +422,13 @@ export default function HomePage() {
 
     return () => clearTimeout(delaySearch);
   }, [searchQuery]);
+
+  // FÁZE 5: useEffect pro sledování změn data a týdne
+  useEffect(() => {
+    fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
+    setDisplayLimit(20); // Reset paginace
+  }, [selectedDate, selectedWeek]);
+
 
   // Pull-to-refresh touch handlers
   useEffect(() => {
@@ -431,7 +477,7 @@ export default function HomePage() {
 
   useEffect(() => {
     fetchEvents(selectedCategories, selectedCities, searchQuery);
-    fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery);
+    fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
     fetchCities();
     
     // FÁZE 2: Reset paginace při změně filtrů
