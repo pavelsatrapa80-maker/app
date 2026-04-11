@@ -101,8 +101,9 @@ export default function HomePage() {
     today.setHours(0, 0, 0, 0);
     
     for (let i = 0; i < 14; i++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() + i);
+      // OPRAVA: Vytvořit nový Date objekt pro každý den
+      const date = new Date(today.getTime());
+      date.setDate(date.getDate() + i);
       
       // Získat název dne
       let dayLabel = '';
@@ -145,18 +146,26 @@ export default function HomePage() {
     const clickedDate = new Date(chipDate);
     clickedDate.setHours(0, 0, 0, 0);
     
+    console.log('🖱️ handleDayClick called:', {
+      chipDate: chipDate.toISOString(),
+      clickedDate: clickedDate.toISOString(),
+      currentSelectedDate: selectedDate ? selectedDate.toISOString() : null
+    });
+    
     // Toggle: pokud je den už vybraný, zruš výběr
     if (selectedDate) {
       const currentSelected = new Date(selectedDate);
       currentSelected.setHours(0, 0, 0, 0);
       
       if (currentSelected.getTime() === clickedDate.getTime()) {
+        console.log('⏹️ Toggle OFF - den už byl vybraný');
         setSelectedDate(null);
         return;
       }
     }
     
     // Vyber nový den a zruš týdenní volbu
+    console.log('✅ Nastavuji nový selectedDate:', clickedDate.toISOString());
     setSelectedDate(clickedDate);
     setSelectedWeek(null);
     setDisplayLimit(20); // Reset paginace
@@ -425,6 +434,10 @@ export default function HomePage() {
 
   // FÁZE 5: useEffect pro sledování změn data a týdne
   useEffect(() => {
+    console.log('🔄 FÁZE 5 useEffect triggered:', { 
+      selectedDate: selectedDate ? selectedDate.toISOString() : null, 
+      selectedWeek 
+    });
     fetchUpcomingEvents(selectedCategories, selectedCities, searchQuery, selectedDate, selectedWeek);
     setDisplayLimit(20); // Reset paginace
   }, [selectedDate, selectedWeek]);
@@ -749,45 +762,53 @@ export default function HomePage() {
                   {/* Řádek 2: Horizontální scrollovatelné čipy dnů */}
                   <div className="relative -mx-4 px-4 md:mx-0 md:px-0">
                     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x snap-mandatory">
-                      {generateDayChips().map((chip, index) => (
-                        <button
-                          key={index}
-                          onClick={() => !chip.isEmpty && handleDayClick(chip.date)}
-                          disabled={chip.isEmpty}
-                          className={`
-                            min-w-[56px] h-16 rounded-xl px-2 py-1.5
-                            flex flex-col items-center justify-center gap-0.5
-                            flex-shrink-0 snap-start transition-all
-                            ${chip.isActive 
-                              ? 'bg-primary text-white shadow-md' 
-                              : chip.isEmpty
-                                ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed'
-                                : 'bg-white text-gray-900 border border-gray-200 hover:border-primary cursor-pointer'
-                            }
-                          `}
-                        >
-                          {/* Řádek 1: Název dne */}
-                          <span className="text-[11px] font-semibold uppercase leading-tight">
-                            {chip.label}
-                          </span>
-                          
-                          {/* Řádek 2: Číslo dne */}
-                          <span className="text-sm font-bold leading-tight">
-                            {chip.dayNumber}.
-                          </span>
-                          
-                          {/* Řádek 3: Počet akcí */}
-                          <span className={`text-[11px] leading-tight ${
-                            chip.isActive ? 'text-white' : 'text-gray-600'
-                          }`}>
-                            {chip.eventCount}
-                          </span>
-                        </button>
-                      ))}
+                      {generateDayChips().map((chip, index) => {
+                        const dateTimestamp = chip.date.getTime();
+                        return (
+                          <button
+                            key={index}
+                            onClick={() => {
+                              if (!chip.isEmpty) {
+                                console.log('🖱️ Čip kliknutý:', chip.label, dateTimestamp);
+                                handleDayClick(chip.date);
+                              }
+                            }}
+                            disabled={chip.isEmpty}
+                            className={`
+                              min-w-[56px] h-16 rounded-xl px-2 py-1.5
+                              flex flex-col items-center justify-center gap-0.5
+                              flex-shrink-0 snap-start transition-all
+                              ${chip.isActive 
+                                ? 'bg-primary text-white shadow-md' 
+                                : chip.isEmpty
+                                  ? 'bg-gray-100 text-gray-400 opacity-50 cursor-not-allowed'
+                                  : 'bg-white text-gray-900 border border-gray-200 hover:border-primary cursor-pointer'
+                              }
+                            `}
+                          >
+                            {/* Řádek 1: Název dne */}
+                            <span className="text-[11px] font-semibold uppercase leading-tight">
+                              {chip.label}
+                            </span>
+                            
+                            {/* Řádek 2: Číslo dne */}
+                            <span className="text-sm font-bold leading-tight">
+                              {chip.dayNumber}.
+                            </span>
+                            
+                            {/* Řádek 3: Počet akcí */}
+                            <span className={`text-[11px] leading-tight ${
+                              chip.isActive ? 'text-white' : 'text-gray-600'
+                            }`}>
+                              {chip.eventCount}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                     
                     {/* Fade gradient vpravo */}
-                    <div className="absolute top-0 right-0 w-8 h-full bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden" />
+                    <div className="absolute top 0 right-0 w-8 h-full bg-gradient-to-l from-white to-transparent pointer-events-none md:hidden" />
                   </div>
                 </div>
                 
