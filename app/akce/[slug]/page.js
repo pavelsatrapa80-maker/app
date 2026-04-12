@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { cs } from 'date-fns/locale';
-import { Calendar, MapPin, Clock, Euro, ExternalLink, ArrowLeft, Building2, Mail, Phone, Globe } from 'lucide-react';
+import { Calendar, MapPin, Clock, Euro, ExternalLink, ArrowLeft, Building2, Mail, Phone, Globe, Share2, Link } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +28,7 @@ export default function EventDetailPage() {
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showShareMenu, setShowShareMenu] = useState(false);
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -87,6 +88,105 @@ export default function EventDetailPage() {
 
   const startDate = new Date(event.startAt);
   const endDate = event.endAt ? new Date(event.endAt) : null;
+
+  // Funkce pro sdílení
+  const handleShare = async () => {
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+    const shareData = {
+      title: event.title,
+      text: `${event.title} - ${format(startDate, 'd. MMMM yyyy', { locale: cs })}`,
+      url: shareUrl
+    };
+
+    try {
+      // MOBIL: Web Share API
+      if (navigator.share && navigator.userAgent.match(/iPhone|iPad|Android/i)) {
+        await navigator.share(shareData);
+        
+        // GA4 Tracking
+        if (typeof window.gtag !== 'undefined') {
+          window.gtag('event', 'share', {
+            method: 'Web Share API',
+            content_type: 'event',
+            item_id: event.slug,
+            event_name: event.title,
+            event_category: event.category,
+            event_city: event.city
+          });
+        }
+      } else {
+        // DESKTOP: Zobraz menu
+        setShowShareMenu(!showShareMenu);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error('Chyba při sdílení:', err);
+      }
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      alert('Odkaz zkopírován do schránky!');
+      
+      // GA4 Tracking
+      if (typeof window.gtag !== 'undefined') {
+        window.gtag('event', 'share', {
+          method: 'Copy link',
+          content_type: 'event',
+          item_id: event.slug,
+          event_name: event.title,
+          event_category: event.category,
+          event_city: event.city
+        });
+      }
+      
+      setShowShareMenu(false);
+    } catch (err) {
+      console.error('Chyba při kopírování:', err);
+    }
+  };
+
+  const handleGoogleCalendar = () => {
+    const formatDate = (date) => date.toISOString().replace(/-|:|\.\d+/g, '');
+    
+    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${formatDate(startDate)}/${formatDate(endDate || startDate)}&details=${encodeURIComponent(event.description || '')}&location=${encodeURIComponent(event.venueName || '')}`;
+    
+    window.open(url, '_blank');
+    
+    // GA4 Tracking
+    if (typeof window.gtag !== 'undefined') {
+      window.gtag('event', 'add_to_calendar', {
+        method: 'google',
+        content_type: 'event',
+        item_id: event.slug,
+        event_name: event.title,
+        event_category: event.category,
+        event_city: event.city
+      });
+    }
+    
+    setShowShareMenu(false);
+  };
+
+  const handleDownloadICS = () => {
+    window.location.href = `/api/events/${event.slug}/ics`;
+    
+    // GA4 Tracking
+    if (typeof window.gtag !== 'undefined') {
+      window.gtag('event', 'add_to_calendar', {
+        method: 'ics',
+        content_type: 'event',
+        item_id: event.slug,
+        event_name: event.title,
+        event_category: event.category,
+        event_city: event.city
+      });
+    }
+    
+    setShowShareMenu(false);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
@@ -201,7 +301,7 @@ export default function EventDetailPage() {
               {/* Actions */}
               <Separator />
               
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 {event.ticketUrl && (
                   <Button size="lg" asChild>
                     <a href={event.ticketUrl} target="_blank" rel="noopener noreferrer">
@@ -219,6 +319,52 @@ export default function EventDetailPage() {
                     </a>
                   </Button>
                 )}
+
+                {/* SDÍLENÍ - JEDNO TLAČÍTKO */}
+                <div className="relative">
+                  <Button variant="outline" size="lg" onClick={handleShare}>
+                    <Share2 className="h-4 w-4 mr-2" />
+                    Sdílet
+                  </Button>
+                  
+                  {/* Dropdown menu - pouze na desktopu */}
+                  {showShareMenu && (
+                    <>
+                      {/* Overlay pro zavření při kliknutí mimo */}
+                      <div 
+                        className="fixed inset-0 z-10" 
+                        onClick={() => setShowShareMenu(false)}
+                      />
+                      
+                      {/* Menu */}
+                      <div className="absolute top-full mt-2 left-0 bg-white border rounded-lg shadow-lg py-2 z-20 min-w-[240px]">
+                        <button
+                          onClick={handleCopyLink}
+                          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 flex items-center gap-3"
+                        >
+                          <Link className="h-4 w-4 text-gray-600" />
+                          <span>Zkopírovat odkaz</span>
+                        </button>
+                        
+                        <button
+                          onClick={handleGoogleCalendar}
+                          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 flex items-center gap-3"
+                        >
+                          <Calendar className="h-4 w-4 text-gray-600" />
+                          <span>Přidat do Google Calendar</span>
+                        </button>
+                        
+                        <button
+                          onClick={handleDownloadICS}
+                          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 flex items-center gap-3"
+                        >
+                          <Calendar className="h-4 w-4 text-gray-600" />
+                          <span>Stáhnout do kalendáře (.ics)</span>
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
