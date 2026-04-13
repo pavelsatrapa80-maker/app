@@ -62,6 +62,7 @@ export default function HomePage() {
   
   // FÁZE 5: Vybraný konkrétní den - defaultně "Dnes"
   const [selectedDate, setSelectedDate] = useState(() => {
+    // VÝCHOZÍ STAV: "Dnes" - zobrazit jen dnešní akce
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
