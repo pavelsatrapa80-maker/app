@@ -2,8 +2,8 @@ import './globals.css'
 import Script from 'next/script'
 
 export const metadata = {
-  title: 'Akce Vysočina | Kalendář akcí Havlíčkův Brod',
-  description: 'Aktuální kalendář kulturních, sportovních a společenských akcí v Havlíčkově Brodě a okolí',
+  title: 'Akce Vysočina — přehled akcí v kraji Vysočina',
+  description: 'Kalendář kulturních, sportovních a společenských akcí v kraji Vysočina. Jihlava, Havlíčkův Brod, Humpolec, Žďár nad Sázavou a okolí.',
 }
 
 const GA_MEASUREMENT_ID = 'G-DPPBJQZY7X'
