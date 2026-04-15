@@ -1313,6 +1313,36 @@ async function handleRoute(request, { params }) {
       return handleCORS(NextResponse.json(feedback));
     }
 
+    // DELETE /api/admin/events/reset - Smaže všechny události (pro timezone fix)
+    if (route === '/admin/events/reset' && method === 'DELETE') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' } }
+        ));
+      }
+
+      try {
+        const deleteResult = await Event.deleteMany({});
+        
+        return handleCORS(NextResponse.json({
+          success: true,
+          message: 'All events deleted successfully',
+          deleted: deleteResult.deletedCount,
+          note: 'Scrapers will automatically refill the database with correct timezone on next run (daily at 02:00 UTC) or trigger manually via /api/admin/sources/:id/run'
+        }));
+      } catch (error) {
+        console.error('❌ Delete events error:', error);
+        return handleCORS(NextResponse.json(
+          { 
+            success: false,
+            error: error.message 
+          },
+          { status: 500 }
+        ));
+      }
+    }
+
     // POST /api/admin/fix-timezone - Reset událostí a oprava timezone
     if (route === '/admin/fix-timezone' && method === 'POST') {
       if (!checkBasicAuth(request)) {
@@ -1357,8 +1387,8 @@ async function handleRoute(request, { params }) {
         const results = [];
         let totalEvents = 0;
 
-        // Spusť pouze prvních 5 scraperů pro rychlý test (timeout prevence)
-        const limitedSources = sources.slice(0, 5);
+        // Spusť pouze prvních 3 scraperů pro rychlý test (timeout prevence)
+        const limitedSources = sources.slice(0, 3);
         
         for (const source of limitedSources) {
           const scraperFn = scraperMap[source.name];
@@ -1418,7 +1448,7 @@ async function handleRoute(request, { params }) {
           totalSources: sources.length,
           totalEvents,
           results,
-          note: 'Only first 5 scrapers run to prevent timeout. Run /api/admin/sources/:id/run for others.'
+          note: 'Only first 3 scrapers run to prevent timeout. Run /api/admin/sources/:id/run for others or wait for automatic scrape at 02:00 UTC.'
         }));
 
       } catch (error) {
