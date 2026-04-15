@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timezone Fix - Akce Vysočina</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px;
+      max-width: 600px;
+      width: 100%;
+    }
+    
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+    
+    .warning {
+      background: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 20px 0;
+      color: #856404;
+    }
+    
+    .info {
+      background: #d1ecf1;
+      border: 2px solid #17a2b8;
+      border-radius: 8px;
+      padding: 15px;
+      margin: 20px 0;
+      color: #0c5460;
+    }
+    
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    
+    button:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+    
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      display: none;
+    }
+    
+    #result.success {
+      background: #d4edda;
+      border: 2px solid #28a745;
+      color: #155724;
+      display: block;
+    }
+    
+    #result.error {
+      background: #f8d7da;
+      border: 2px solid #dc3545;
+      color: #721c24;
+      display: block;
+    }
+    
+    .loading {
+      display: none;
+      text-align: center;
+      margin-top: 20px;
+    }
+    
+    .loading.active {
+      display: block;
+    }
+    
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .auth-form {
+      margin: 20px 0;
+    }
+    
+    .auth-form input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    
+    .auth-form input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    pre {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Timezone Fix</h1>
+    <p style="color: #666; margin-bottom: 20px;">Oprava časového posunu u událostí</p>
+    
+    <div class="warning">
+      <strong>⚠️ Pozor!</strong> Tato akce smaže všechny události v databázi a znovu je načte s opraveným timezone.
+    </div>
+    
+    <div class="info">
+      <strong>ℹ️ Co se stane:</strong>
+      <ul style="margin-left: 20px; margin-top: 10px;">
+        <li>Smaže všechny staré události</li>
+        <li>Spustí prvních 5 scraperů s opraveným timezone</li>
+        <li>Časy budou správně zobrazeny (např. 10:00 místo 6:00)</li>
+      </ul>
+    </div>
+    
+    <div class="auth-form">
+      <label style="font-weight: 600; color: #333;">Admin přihlášení:</label>
+      <input type="text" id="username" placeholder="Username" value="admin">
+      <input type="password" id="password" placeholder="Password">
+    </div>
+    
+    <button id="fixBtn" onclick="fixTimezone()">
+      🚀 Spustit opravu timezone
+    </button>
+    
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Probíhá oprava... Může to trvat 1-2 minuty...</p>
+    </div>
+    
+    <div id="result"></div>
+  </div>
+  
+  <script>
+    async function fixTimezone() {
+      const btn = document.getElementById('fixBtn');
+      const loading = document.getElementById('loading');
+      const result = document.getElementById('result');
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      
+      if (!username || !password) {
+        result.className = 'error';
+        result.innerHTML = '❌ Vyplňte prosím username a password';
+        result.style.display = 'block';
+        return;
+      }
+      
+      btn.disabled = true;
+      loading.classList.add('active');
+      result.style.display = 'none';
+      
+      try {
+        const credentials = btoa(`${username}:${password}`);
+        
+        const response = await fetch('/api/admin/fix-timezone', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Basic ${credentials}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+          result.className = 'success';
+          result.innerHTML = `
+            <strong>✅ Oprava úspěšná!</strong><br><br>
+            <strong>Statistiky:</strong><br>
+            • Smazáno událostí: ${data.deleted}<br>
+            • Spuštěno scraperů: ${data.scrapersRun}/${data.totalSources}<br>
+            • Nových událostí: ${data.totalEvents}<br><br>
+            <strong>Výsledky:</strong>
+            <pre>${JSON.stringify(data.results, null, 2)}</pre>
+            <br>
+            <small>${data.note}</small>
+          `;
+        } else {
+          result.className = 'error';
+          result.innerHTML = `
+            <strong>❌ Chyba:</strong><br>
+            ${data.error || 'Neznámá chyba'}
+          `;
+        }
+      } catch (error) {
+        result.className = 'error';
+        result.innerHTML = `
+          <strong>❌ Chyba při volání API:</strong><br>
+          ${error.message}
+        `;
+      } finally {
+        btn.disabled = false;
+        loading.classList.remove('active');
+        result.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>

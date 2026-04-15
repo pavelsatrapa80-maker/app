@@ -1313,6 +1313,126 @@ async function handleRoute(request, { params }) {
       return handleCORS(NextResponse.json(feedback));
     }
 
+    // POST /api/admin/fix-timezone - Reset událostí a oprava timezone
+    if (route === '/admin/fix-timezone' && method === 'POST') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' } }
+        ));
+      }
+
+      try {
+        console.log('🔧 Starting timezone fix...');
+        
+        // 1. Smaž všechny staré události
+        const deleteResult = await Event.deleteMany({});
+        console.log(`✅ Deleted ${deleteResult.deletedCount} old events`);
+
+        // 2. Načti aktivní scrapery
+        const sources = await ScraperSource.find({ isActive: true }).lean();
+        console.log(`📡 Found ${sources.length} active scrapers`);
+
+        const scraperMap = {
+          'TIC Havlíčkův Brod': runTicScraper,
+          'KKV Havlíčkův Brod': runKkvScraper,
+          'DKO Jihlava': runDkoScraper,
+          'DoJihlavy.cz': runDojihlavyScraper,
+          'Horácká multifunkční aréna': runHmaScraper,
+          'Město Jihlava - Kalendář akcí': runJihlavaScraper,
+          'Info Humpolec': runHumpolecScraper,
+          'Světlá nad Sázavou': runSvetlaScraper,
+          'Ždár nad Sázavou': runZdarScraper,
+          'Běžecké závody Vysočina': runBezeckyZavodScraper,
+          'FC Slovan HB': runFCSloHBScraper,
+          'FC Slovan HB (Sportmap)': runFcSlovanHbScraper,
+          'MDKO Kino Program': runMdkoKinoProgramScraper,
+          'MDKO Havlíčkův Brod': runMdkoScraper,
+          'GMVHB Havlíčkův Brod': runGmvhbScraper,
+          'MDKO Kino HB': runMdkoKinoScraper,
+          'Horácké divadlo Jihlava': runHdjScraper,
+        };
+
+        // 3. Spusť scrapery v pozadí (non-blocking)
+        const results = [];
+        let totalEvents = 0;
+
+        // Spusť pouze prvních 5 scraperů pro rychlý test (timeout prevence)
+        const limitedSources = sources.slice(0, 5);
+        
+        for (const source of limitedSources) {
+          const scraperFn = scraperMap[source.name];
+          
+          if (!scraperFn) {
+            console.log(`⚠️ Scraper for "${source.name}" not found`);
+            continue;
+          }
+
+          try {
+            console.log(`🔄 Running: ${source.name}`);
+            const count = await scraperFn(source);
+            totalEvents += count;
+            
+            results.push({
+              name: source.name,
+              status: 'success',
+              count
+            });
+
+            await ScraperSource.updateOne(
+              { _id: source._id },
+              {
+                $set: {
+                  lastRunAt: new Date(),
+                  lastStatus: 'success',
+                  eventsFound: count,
+                },
+              }
+            );
+          } catch (error) {
+            console.error(`❌ Error in ${source.name}:`, error.message);
+            results.push({
+              name: source.name,
+              status: 'error',
+              error: error.message
+            });
+
+            await ScraperSource.updateOne(
+              { _id: source._id },
+              {
+                $set: {
+                  lastRunAt: new Date(),
+                  lastStatus: 'error',
+                  lastError: error.message,
+                },
+              }
+            );
+          }
+        }
+
+        return handleCORS(NextResponse.json({
+          success: true,
+          message: 'Timezone fix completed',
+          deleted: deleteResult.deletedCount,
+          scrapersRun: limitedSources.length,
+          totalSources: sources.length,
+          totalEvents,
+          results,
+          note: 'Only first 5 scrapers run to prevent timeout. Run /api/admin/sources/:id/run for others.'
+        }));
+
+      } catch (error) {
+        console.error('❌ Timezone fix error:', error);
+        return handleCORS(NextResponse.json(
+          { 
+            success: false,
+            error: error.message 
+          },
+          { status: 500 }
+        ));
+      }
+    }
+
     // Route not found
     return handleCORS(NextResponse.json(
       { error: `Route ${route} not found` },
