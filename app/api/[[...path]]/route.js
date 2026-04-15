@@ -647,6 +647,36 @@ async function handleRoute(request, { params }) {
       }
     }
 
+    // DELETE /api/admin/events/reset - Smaže všechny události (pro timezone fix)
+    if (route === '/admin/events/reset' && method === 'DELETE') {
+      if (!checkBasicAuth(request)) {
+        return handleCORS(NextResponse.json(
+          { error: 'Unauthorized' },
+          { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' } }
+        ));
+      }
+
+      try {
+        const deleteResult = await Event.deleteMany({});
+        
+        return handleCORS(NextResponse.json({
+          success: true,
+          message: 'All events deleted successfully',
+          deleted: deleteResult.deletedCount,
+          note: 'Scrapers will automatically refill the database with correct timezone on next run (daily at 02:00 UTC) or trigger manually via /api/admin/sources/:id/run'
+        }));
+      } catch (error) {
+        console.error('❌ Delete events error:', error);
+        return handleCORS(NextResponse.json(
+          { 
+            success: false,
+            error: error.message 
+          },
+          { status: 500 }
+        ));
+      }
+    }
+
     // DELETE /api/admin/events/:id - Smazání události
     if (route.match(/^\/admin\/events\/[^/]+$/) && method === 'DELETE') {
       if (!checkBasicAuth(request)) {
@@ -1311,36 +1341,6 @@ async function handleRoute(request, { params }) {
       }
       
       return handleCORS(NextResponse.json(feedback));
-    }
-
-    // DELETE /api/admin/events/reset - Smaže všechny události (pro timezone fix)
-    if (route === '/admin/events/reset' && method === 'DELETE') {
-      if (!checkBasicAuth(request)) {
-        return handleCORS(NextResponse.json(
-          { error: 'Unauthorized' },
-          { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin Area"' } }
-        ));
-      }
-
-      try {
-        const deleteResult = await Event.deleteMany({});
-        
-        return handleCORS(NextResponse.json({
-          success: true,
-          message: 'All events deleted successfully',
-          deleted: deleteResult.deletedCount,
-          note: 'Scrapers will automatically refill the database with correct timezone on next run (daily at 02:00 UTC) or trigger manually via /api/admin/sources/:id/run'
-        }));
-      } catch (error) {
-        console.error('❌ Delete events error:', error);
-        return handleCORS(NextResponse.json(
-          { 
-            success: false,
-            error: error.message 
-          },
-          { status: 500 }
-        ));
-      }
     }
 
     // POST /api/admin/fix-timezone - Reset událostí a oprava timezone
