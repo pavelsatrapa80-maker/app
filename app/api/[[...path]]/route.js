@@ -5,7 +5,6 @@ import ScraperSource from '@/lib/models/ScraperSource';
 import Analytics from '@/lib/models/Analytics';
 import Feedback from '@/lib/models/Feedback';
 import { runTicScraper } from '@/lib/scrapers/ticScraper';
-import { runKudyznudyScraper } from '@/lib/scrapers/kudyznudyScraper';
 import { runKkvScraper } from '@/lib/scrapers/kkvScraper';
 import { runDkoScraper } from '@/lib/scrapers/dkoScraper';
 import { runDojihlavyScraper } from '@/lib/scrapers/dojihlavyScraper';
@@ -411,8 +410,6 @@ async function handleRoute(request, { params }) {
           // Rozhodnutí podle URL zdroje
           if (source.url.includes('tic.muhb.cz')) {
             count = await runTicScraper(source, 6); // Sníženo z 15 na 6 pro prevenci timeoutu (~4-6 týdnů pokrytí)
-          } else if (source.url.includes('kudyznudy.cz')) {
-            count = await runKudyznudyScraper(source);
           } else if (source.url.includes('kkvysociny.cz')) {
             count = await runKkvScraper(source);
           } else if (source.url.includes('dko.cz')) {
@@ -761,23 +758,6 @@ async function handleRoute(request, { params }) {
         });
       }
       
-      // Zkontroluj, jestli už KZN zdroj existuje
-      const existingKznSource = await ScraperSource.findOne({ 
-        url: 'https://www.kudyznudy.cz/kalendar-akci/kraj-vysocina/havlickobrodsko' 
-      });
-
-      if (!existingKznSource) {
-        await ScraperSource.create({
-          id: generateId(),
-          name: 'KudyZNudy.cz Havlíčkobrodsko',
-          url: 'https://www.kudyznudy.cz/kalendar-akci/kraj-vysocina/havlickobrodsko',
-          type: 'SCRAPER',
-          city: 'Havlíčkův Brod',
-          isActive: true,
-          config: {}
-        });
-      }
-      
       // Zkontroluj, jestli už KKV zdroj existuje
       const existingKkvSource = await ScraperSource.findOne({ 
         url: 'https://www.kkvysociny.cz/kalendar-akci' 
@@ -788,23 +768,6 @@ async function handleRoute(request, { params }) {
           id: generateId(),
           name: 'Krajská knihovna Vysočiny',
           url: 'https://www.kkvysociny.cz/kalendar-akci',
-          type: 'SCRAPER',
-          city: 'Havlíčkův Brod',
-          isActive: true,
-          config: {}
-        });
-      }
-      
-      // Zkontroluj, jestli už KZN město zdroj existuje
-      const existingKznCitySource = await ScraperSource.findOne({ 
-        url: 'https://www.kudyznudy.cz/kalendar-akci?mesto=586846' 
-      });
-
-      if (!existingKznCitySource) {
-        await ScraperSource.create({
-          id: generateId(),
-          name: 'KudyZNudy.cz Havlíčkův Brod město',
-          url: 'https://www.kudyznudy.cz/kalendar-akci?mesto=586846',
           type: 'SCRAPER',
           city: 'Havlíčkův Brod',
           isActive: true,
