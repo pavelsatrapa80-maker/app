@@ -23,6 +23,7 @@ import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
 import { runHdjScraper } from '@/lib/scrapers/hdjScraper';
 import { runCekusScraper } from '@/lib/scrapers/cekusScraper';
+import { runNuselskaScraper } from '@/lib/scrapers/nuselskaScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 
 // Helper function to handle CORS
@@ -447,6 +448,8 @@ async function handleRoute(request, { params }) {
             count = await runHdjScraper(source);
           } else if (source.url.includes('cekus.eu')) {
             count = await runCekusScraper(source);
+          } else if (source.url.includes('centrumnuselska.cz')) {
+            count = await runNuselskaScraper(source);
           }
         } else if (source.type === 'RSS') {
           // RSS scrapers (currently none, but kept for future)
@@ -1039,6 +1042,23 @@ async function handleRoute(request, { params }) {
         }
       }
 
+      // Centrum Nuselská - Planetárium Havlíčkův Brod
+      const existingNuselskaSource = await ScraperSource.findOne({ 
+        name: 'Centrum Nuselská'
+      });
+
+      if (!existingNuselskaSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'Centrum Nuselská',
+          url: 'https://www.centrumnuselska.cz/kalendar',
+          type: 'SCRAPER',
+          city: 'Havlíčkův Brod',
+          isActive: true,
+          config: {}
+        });
+      }
+
       const allSources = await ScraperSource.find();
 
       return handleCORS(NextResponse.json({
@@ -1412,6 +1432,7 @@ async function handleRoute(request, { params }) {
           'MDKO Kino HB': runMdkoKinoScraper,
           'Horácké divadlo Jihlava': runHdjScraper,
           'CEKUS Chotěboř': runCekusScraper,
+          'Centrum Nuselská': runNuselskaScraper,
         };
 
         // 3. Spusť scrapery v pozadí (non-blocking)
