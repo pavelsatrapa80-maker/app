@@ -88,6 +88,19 @@ export default function EventDetailPage() {
 
   const startDate = new Date(event.startAt);
   const endDate = event.endAt ? new Date(event.endAt) : null;
+  
+  // Funkce pro kontrolu, zda zobrazit čas konce
+  const shouldShowEndTime = () => {
+    if (!endDate) return false;
+    
+    // Nezobrazovat pokud je end čas 23:59 (automaticky generovaný)
+    if (endDate.getHours() === 23 && endDate.getMinutes() === 59) return false;
+    
+    // Nezobrazovat pokud je stejný jako start
+    if (startDate.getTime() === endDate.getTime()) return false;
+    
+    return true;
+  };
 
   // Funkce pro sdílení
   const handleShare = async () => {
@@ -254,7 +267,7 @@ export default function EventDetailPage() {
                         format(startDate, 'd. MMMM yyyy HH:mm', { locale: cs })
                       )}
                     </div>
-                    {endDate && (
+                    {shouldShowEndTime() && (
                       <div className="text-sm text-gray-600">
                         do {format(endDate, 'd. MMMM yyyy HH:mm', { locale: cs })}
                       </div>
@@ -269,6 +282,13 @@ export default function EventDetailPage() {
                       <div className="font-medium">{event.venueName}</div>
                       {event.address && (
                         <div className="text-sm text-gray-600">{event.address}</div>
+                      )}
+                      {event.city && (
+                        <div className="text-sm text-gray-500 mt-1">
+                          <Badge variant="outline" className="text-xs">
+                            {event.city}
+                          </Badge>
+                        </div>
                       )}
                     </div>
                   </div>

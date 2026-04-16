@@ -987,6 +987,13 @@ function EventCard({ event, onReportClick }) {
               </div>
             )}
             
+            {event.city && (
+              <div className="flex items-center gap-1 text-xs md:text-sm text-gray-500 mb-2">
+                <MapPin className="h-3 w-3 flex-shrink-0" />
+                <span className="truncate">{event.city}</span>
+              </div>
+            )}
+            
             {event.category && (
               <Badge className="text-xs" style={{ backgroundColor: CATEGORY_COLORS[event.category] }}>
                 {event.category}
