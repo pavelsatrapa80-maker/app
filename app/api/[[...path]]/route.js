@@ -22,6 +22,7 @@ import { runMdkoScraper } from '@/lib/scrapers/mdkoScraper';
 import { runGmvhbScraper } from '@/lib/scrapers/gmvhbScraper';
 import { runMdkoKinoScraper } from '@/lib/scrapers/mdkoKinoScraper';
 import { runHdjScraper } from '@/lib/scrapers/hdjScraper';
+import { runCekusScraper } from '@/lib/scrapers/cekusScraper';
 import { CATEGORY_COLORS } from '@/lib/utils/eventUtils';
 
 // Helper function to handle CORS
@@ -444,7 +445,11 @@ async function handleRoute(request, { params }) {
             count = await runGmvhbScraper(source);
           } else if (source.url.includes('hdj.cz')) {
             count = await runHdjScraper(source);
+          } else if (source.url.includes('cekus.eu')) {
+            count = await runCekusScraper(source);
           }
+        } else if (source.type === 'RSS') {
+          // RSS scrapers (currently none, but kept for future)
         }
 
         await ScraperSource.updateOne(
@@ -1009,6 +1014,31 @@ async function handleRoute(request, { params }) {
         });
       }
 
+      // CEKUS Chotěboř HTML calendar scraper
+      const existingCekusSource = await ScraperSource.findOne({ 
+        name: 'CEKUS Chotěboř'
+      });
+
+      if (!existingCekusSource) {
+        await ScraperSource.create({
+          id: generateId(),
+          name: 'CEKUS Chotěboř',
+          url: 'https://www.cekus.eu/akce/',
+          type: 'SCRAPER',
+          city: 'Chotěboř',
+          isActive: true,
+          config: {}
+        });
+      } else {
+        // Aktualizuj URL pokud je starý RSS feed
+        if (existingCekusSource.url.includes('/feed/')) {
+          await ScraperSource.updateOne(
+            { _id: existingCekusSource._id },
+            { $set: { url: 'https://www.cekus.eu/akce/', type: 'SCRAPER' } }
+          );
+        }
+      }
+
       const allSources = await ScraperSource.find();
 
       return handleCORS(NextResponse.json({
@@ -1381,6 +1411,7 @@ async function handleRoute(request, { params }) {
           'GMVHB Havlíčkův Brod': runGmvhbScraper,
           'MDKO Kino HB': runMdkoKinoScraper,
           'Horácké divadlo Jihlava': runHdjScraper,
+          'CEKUS Chotěboř': runCekusScraper,
         };
 
         // 3. Spusť scrapery v pozadí (non-blocking)
