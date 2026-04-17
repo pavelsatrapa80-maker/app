@@ -868,17 +868,57 @@ export default function HomePage() {
 
                 {/* Víkendové akce */}
                 {(() => {
+                  const today = new Date();
+                  const dayOfWeek = today.getDay(); // 0=neděle, 6=sobota
+                  
+                  // Pokud je sobota nebo neděle, zobrazit jen TENTO víkend
+                  // Pokud je všední den, zobrazit PŘÍŠTÍ víkend
+                  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                  
+                  // Najít hranice víkendu
+                  let weekendStart, weekendEnd;
+                  
+                  if (isWeekend) {
+                    // TENTO víkend - od soboty do neděle
+                    if (dayOfWeek === 6) {
+                      // Je sobota
+                      weekendStart = new Date(today);
+                      weekendStart.setHours(0, 0, 0, 0);
+                      weekendEnd = new Date(today);
+                      weekendEnd.setDate(weekendEnd.getDate() + 1);
+                      weekendEnd.setHours(23, 59, 59, 999);
+                    } else {
+                      // Je neděle
+                      weekendStart = new Date(today);
+                      weekendStart.setDate(weekendStart.getDate() - 1);
+                      weekendStart.setHours(0, 0, 0, 0);
+                      weekendEnd = new Date(today);
+                      weekendEnd.setHours(23, 59, 59, 999);
+                    }
+                  } else {
+                    // PŘÍŠTÍ víkend
+                    const daysUntilSaturday = 6 - dayOfWeek;
+                    weekendStart = new Date(today);
+                    weekendStart.setDate(weekendStart.getDate() + daysUntilSaturday);
+                    weekendStart.setHours(0, 0, 0, 0);
+                    weekendEnd = new Date(weekendStart);
+                    weekendEnd.setDate(weekendEnd.getDate() + 1);
+                    weekendEnd.setHours(23, 59, 59, 999);
+                  }
+                  
                   const weekendEvents = upcomingEvents.filter(e => {
-                    const day = new Date(e.startAt).getDay();
-                    return day === 0 || day === 6;
+                    const eventDate = new Date(e.startAt);
+                    return eventDate >= weekendStart && eventDate <= weekendEnd;
                   });
+                  
                   return weekendEvents.length > 0 && (
                     <button
                       onClick={() => {
-                        // Pro víkend: resetovat kategorie, nechat zobrazit všechny víkendové
+                        // Pro víkend: nastavit datum rozsah
                         setSelectedCategories([]);
                         setSelectedCities([]);
-                        // Scroll k seznamu
+                        // TODO: Implementovat datum range filtr
+                        // Pro teď: scroll k seznamu
                         setTimeout(() => {
                           document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }, 100);
@@ -886,7 +926,9 @@ export default function HomePage() {
                       className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
                     >
                       <div className="text-lg mb-1">🎉</div>
-                      <div className="text-xs font-medium mb-1">O víkendu</div>
+                      <div className="text-xs font-medium mb-1">
+                        {isWeekend ? 'Tento víkend' : 'Příští víkend'}
+                      </div>
                       <div className="text-xs text-gray-500">{weekendEvents.length} akcí</div>
                     </button>
                   );
