@@ -869,9 +869,10 @@ export default function HomePage() {
                 {/* Víkendové akce */}
                 {(() => {
                   const today = new Date();
+                  today.setHours(0, 0, 0, 0);
                   const dayOfWeek = today.getDay(); // 0=neděle, 6=sobota
                   
-                  // Pokud je sobota nebo neděle, zobrazit jen TENTO víkend
+                  // Pokud je sobota nebo neděle, zobrazit jen TENTO víkend (od dnes do konce víkendu)
                   // Pokud je všední den, zobrazit PŘÍŠTÍ víkend
                   const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
                   
@@ -879,28 +880,24 @@ export default function HomePage() {
                   let weekendStart, weekendEnd;
                   
                   if (isWeekend) {
-                    // TENTO víkend - od soboty do neděle
+                    // TENTO víkend - od DNES do konce víkendu
                     if (dayOfWeek === 6) {
-                      // Je sobota
+                      // Je sobota → zobrazit sobotu + neděli
                       weekendStart = new Date(today);
-                      weekendStart.setHours(0, 0, 0, 0);
                       weekendEnd = new Date(today);
                       weekendEnd.setDate(weekendEnd.getDate() + 1);
                       weekendEnd.setHours(23, 59, 59, 999);
                     } else {
-                      // Je neděle
+                      // Je neděle → zobrazit jen neděli (sobota už byla)
                       weekendStart = new Date(today);
-                      weekendStart.setDate(weekendStart.getDate() - 1);
-                      weekendStart.setHours(0, 0, 0, 0);
                       weekendEnd = new Date(today);
                       weekendEnd.setHours(23, 59, 59, 999);
                     }
                   } else {
-                    // PŘÍŠTÍ víkend
-                    const daysUntilSaturday = 6 - dayOfWeek;
+                    // PŘÍŠTÍ víkend (sobota + neděle)
+                    const daysUntilSaturday = (6 - dayOfWeek + 7) % 7 || 7;
                     weekendStart = new Date(today);
                     weekendStart.setDate(weekendStart.getDate() + daysUntilSaturday);
-                    weekendStart.setHours(0, 0, 0, 0);
                     weekendEnd = new Date(weekendStart);
                     weekendEnd.setDate(weekendEnd.getDate() + 1);
                     weekendEnd.setHours(23, 59, 59, 999);
