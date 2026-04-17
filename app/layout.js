@@ -2,8 +2,28 @@ import './globals.css'
 import Script from 'next/script'
 
 export const metadata = {
-  title: 'Akce Vysočina — přehled akcí v kraji Vysočina',
-  description: 'Kalendář kulturních, sportovních a společenských akcí v kraji Vysočina. Jihlava, Havlíčkův Brod, Humpolec, Žďár nad Sázavou a okolí.',
+  title: 'Akce Vysočina — Kulturní kalendář kraje Vysočina',
+  description: 'Kompletní přehled kulturních, sportovních a společenských akcí v kraji Vysočina. Kino, divadlo, koncerty, výstavy. Jihlava, Havlíčkův Brod, Humpolec, Žďár nad Sázavou, Chotěboř a okolí.',
+  keywords: 'akce vysočina, kultura vysočina, jihlava akce, havlíčkův brod akce, kalendář akcí, kino jihlava, divadlo vysočina, koncerty vysočina',
+  openGraph: {
+    title: 'Akce Vysočina — Kulturní kalendář kraje Vysočina',
+    description: 'Kompletní přehled kulturních, sportovních a společenských akcí v kraji Vysočina.',
+    url: 'https://akcevysocina.cz',
+    siteName: 'Akce Vysočina',
+    locale: 'cs_CZ',
+    type: 'website',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
 }
 
 const GA_MEASUREMENT_ID = 'G-DPPBJQZY7X'

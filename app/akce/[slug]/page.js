@@ -46,6 +46,42 @@ export default function EventDetailPage() {
         
         const data = await response.json();
         setEvent(data);
+        
+        // Nastavit meta tags pro SEO
+        if (data) {
+          document.title = `${data.title} - ${data.city} | Akce Vysočina`;
+          
+          // Meta description
+          const metaDesc = document.querySelector('meta[name="description"]');
+          const description = `${data.title} v ${data.venueName || data.city} - ${format(new Date(data.startAt), 'd. MMMM yyyy', { locale: cs })}. ${data.description || ''}`.substring(0, 160);
+          if (metaDesc) {
+            metaDesc.setAttribute('content', description);
+          } else {
+            const meta = document.createElement('meta');
+            meta.name = 'description';
+            meta.content = description;
+            document.head.appendChild(meta);
+          }
+          
+          // Open Graph tags
+          const setOgTag = (property, content) => {
+            let tag = document.querySelector(`meta[property="${property}"]`);
+            if (!tag) {
+              tag = document.createElement('meta');
+              tag.setAttribute('property', property);
+              document.head.appendChild(tag);
+            }
+            tag.setAttribute('content', content);
+          };
+          
+          setOgTag('og:title', `${data.title} - ${data.city}`);
+          setOgTag('og:description', description);
+          setOgTag('og:type', 'event');
+          setOgTag('og:url', typeof window !== 'undefined' ? window.location.href : '');
+          if (data.imageUrl) {
+            setOgTag('og:image', data.imageUrl);
+          }
+        }
       } catch (err) {
         setError('Chyba při načítání akce');
         console.error(err);
@@ -201,8 +237,61 @@ export default function EventDetailPage() {
     setShowShareMenu(false);
   };
 
+  // Generate Event Schema JSON-LD
+  const generateEventSchema = () => {
+    if (!event) return null;
+
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      "name": event.title,
+      "startDate": event.startAt,
+      "eventStatus": "https://schema.org/EventScheduled",
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "location": {
+        "@type": "Place",
+        "name": event.venueName || event.city,
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": event.address || "",
+          "addressLocality": event.city,
+          "addressRegion": "Kraj Vysočina",
+          "addressCountry": "CZ"
+        }
+      },
+      "description": event.description || `${event.title} v ${event.venueName || event.city}`,
+      "organizer": {
+        "@type": "Organization",
+        "name": event.organizerName || event.sourceName || "Akce Vysočina",
+        "url": event.organizerWeb || event.sourceUrl
+      }
+    };
+
+    // Přidat endDate pokud existuje a je validní
+    if (event.endAt && shouldShowEndTime()) {
+      schema.endDate = event.endAt;
+    }
+
+    // Přidat obrázek pokud existuje
+    if (event.imageUrl) {
+      schema.image = event.imageUrl;
+    }
+
+    return schema;
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      {/* Event Schema JSON-LD */}
+      {event && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(generateEventSchema())
+          }}
+        />
+      )}
+
       {/* Header */}
       <header className="bg-white border-b sticky top-0 z-50 shadow-sm">
         <div className="container mx-auto px-4 py-4">
