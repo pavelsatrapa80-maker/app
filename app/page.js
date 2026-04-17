@@ -506,6 +506,21 @@ export default function HomePage() {
     trackPageView('/');
   }, [selectedCategories, selectedCities]);
 
+  // Načíst VŠECHNY události jednou pro dlaždice "Tipy na akce" (BEZ filtrů)
+  useEffect(() => {
+    const fetchAllEventsForTips = async () => {
+      try {
+        const response = await fetch('/api/events/upcoming');
+        const data = await response.json();
+        setAllUpcomingEvents(data);
+      } catch (error) {
+        console.error('Error fetching all events for tips:', error);
+      }
+    };
+    
+    fetchAllEventsForTips();
+  }, []); // Načíst pouze jednou při mount
+
   // handleEventClick odstraněn - kalendář již není potřeba
 
   return (
@@ -840,12 +855,12 @@ export default function HomePage() {
           </div>
 
           {/* Tipy na akce - Kompaktní, mobile-first */}
-          {upcomingEvents.length > 0 && (
+          {allUpcomingEvents.length > 0 && (
             <div className="mt-3">
               <h3 className="text-sm font-medium text-gray-700 mb-2 px-1">💡 Tipy na akce</h3>
               <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
                 {/* Akce pro děti */}
-                {upcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length > 0 && (
+                {allUpcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length > 0 && (
                   <button
                     onClick={() => {
                       // Nastavit filtr ale NEMĚNIT sekci tipů
@@ -861,7 +876,7 @@ export default function HomePage() {
                     <div className="text-lg mb-1">👶</div>
                     <div className="text-xs font-medium mb-1">Kam s dětmi</div>
                     <div className="text-xs text-gray-500">
-                      {upcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length} akcí
+                      {allUpcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length} akcí
                     </div>
                   </button>
                 )}
@@ -903,7 +918,7 @@ export default function HomePage() {
                     weekendEnd.setHours(23, 59, 59, 999);
                   }
                   
-                  const weekendEvents = upcomingEvents.filter(e => {
+                  const weekendEvents = allUpcomingEvents.filter(e => {
                     const eventDate = new Date(e.startAt);
                     return eventDate >= weekendStart && eventDate <= weekendEnd;
                   });
@@ -932,7 +947,7 @@ export default function HomePage() {
                 })()}
 
                 {/* Kultura */}
-                {upcomingEvents.filter(e => ['hudba', 'divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
+                {allUpcomingEvents.filter(e => ['hudba', 'divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
                   <button
                     onClick={() => {
                       // Nastavit filtr na kulturní kategorie
