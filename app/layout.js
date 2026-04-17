@@ -2,8 +2,8 @@ import './globals.css'
 import Script from 'next/script'
 
 export const metadata = {
-  title: 'Akce Vysočina — Kulturní kalendář kraje Vysočina',
-  description: 'Kompletní přehled kulturních, sportovních a společenských akcí v kraji Vysočina. Kino, divadlo, koncerty, výstavy. Jihlava, Havlíčkův Brod, Humpolec, Žďár nad Sázavou, Chotěboř a okolí.',
+  title: 'Akce Vysočina 2026 — Kam vyrazit? Kompletní přehled kulturních akcí',
+  description: 'Objevte kulturní kalendář Vysočiny → Kino, divadlo, koncerty v Jihlavě, Havlíčkově Brodě a okolí. Zjistit co se děje dnes →',
   keywords: 'akce vysočina, kultura vysočina, jihlava akce, havlíčkův brod akce, kalendář akcí, kino jihlava, divadlo vysočina, koncerty vysočina',
   openGraph: {
     title: 'Akce Vysočina — Kulturní kalendář kraje Vysočina',
@@ -16,12 +16,15 @@ export const metadata = {
   robots: {
     index: true,
     follow: true,
+    'max-snippet': 50,
+    'max-image-preview': 'standard',
+    'max-video-preview': -1,
     googleBot: {
       index: true,
       follow: true,
+      'max-snippet': 50,
+      'max-image-preview': 'standard',
       'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
     },
   },
 }
