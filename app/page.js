@@ -848,8 +848,13 @@ export default function HomePage() {
                 {upcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length > 0 && (
                   <button
                     onClick={() => {
+                      // Nastavit filtr ale NEMĚNIT sekci tipů
                       setSelectedCategories(['pro-deti']);
-                      document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' });
+                      setSelectedCities([]);
+                      // Scroll k seznamu akcí
+                      setTimeout(() => {
+                        document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 100);
                     }}
                     className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
                   >
@@ -869,7 +874,15 @@ export default function HomePage() {
                   });
                   return weekendEvents.length > 0 && (
                     <button
-                      onClick={() => document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' })}
+                      onClick={() => {
+                        // Pro víkend: resetovat kategorie, nechat zobrazit všechny víkendové
+                        setSelectedCategories([]);
+                        setSelectedCities([]);
+                        // Scroll k seznamu
+                        setTimeout(() => {
+                          document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 100);
+                      }}
                       className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
                     >
                       <div className="text-lg mb-1">🎉</div>
@@ -883,8 +896,13 @@ export default function HomePage() {
                 {upcomingEvents.filter(e => ['hudba', 'divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
                   <button
                     onClick={() => {
+                      // Nastavit filtr na kulturní kategorie
                       setSelectedCategories(['hudba', 'divadlo', 'film', 'kultura']);
-                      document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' });
+                      setSelectedCities([]);
+                      // Scroll k seznamu
+                      setTimeout(() => {
+                        document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 100);
                     }}
                     className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
                   >
