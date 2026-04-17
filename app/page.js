@@ -860,7 +860,7 @@ export default function HomePage() {
               <h3 className="text-sm font-medium text-gray-700 mb-2 px-1">💡 Tipy na akce</h3>
               <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
                 {/* Akce pro děti */}
-                {allUpcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length > 0 && (
+                {allUpcomingEvents.filter(e => e.category === 'pro-deti').length > 0 && (
                   <button
                     onClick={() => {
                       // Nastavit filtr ale NEMĚNIT sekci tipů
@@ -876,7 +876,7 @@ export default function HomePage() {
                     <div className="text-lg mb-1">👶</div>
                     <div className="text-xs font-medium mb-1">Kam s dětmi</div>
                     <div className="text-xs text-gray-500">
-                      {allUpcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length} akcí
+                      {allUpcomingEvents.filter(e => e.category === 'pro-deti').length} akcí
                     </div>
                   </button>
                 )}
