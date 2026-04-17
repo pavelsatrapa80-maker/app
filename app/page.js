@@ -839,8 +839,96 @@ export default function HomePage() {
             </Card>
           </div>
 
+          {/* Tipy na akce - SEO optimalizované výběry */}
+          {upcomingEvents.length > 0 && (
+            <Card className="mt-4 bg-gradient-to-r from-blue-50 to-purple-50">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <span>💡</span> Tipy na akce
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3 md:grid-cols-3">
+                  {/* Akce pro děti */}
+                  {upcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length > 0 && (
+                    <div className="p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                      <h3 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        👶 Kam s dětmi na Vysočině
+                      </h3>
+                      <p className="text-xs text-gray-600 mb-2">
+                        {upcomingEvents.filter(e => e.category === 'pro-deti' || e.title.toLowerCase().includes('dět')).length} akcí pro rodiny s dětmi
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs w-full"
+                        onClick={() => {
+                          setSelectedCategories(['pro-deti']);
+                          document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                      >
+                        Zobrazit akce
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* Víkendové akce */}
+                  {(() => {
+                    const weekendEvents = upcomingEvents.filter(e => {
+                      const day = new Date(e.startAt).getDay();
+                      return day === 0 || day === 6; // Sobota nebo neděle
+                    });
+                    return weekendEvents.length > 0 && (
+                      <div className="p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                          🎉 Víkendový program
+                        </h3>
+                        <p className="text-xs text-gray-600 mb-2">
+                          {weekendEvents.length} akcí o víkendu
+                        </p>
+                        <a
+                          href="#events-list"
+                          className="text-xs text-blue-600 hover:underline block"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                        >
+                          Prohlédnout program →
+                        </a>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Top akce tohoto měsíce */}
+                  {upcomingEvents.filter(e => ['hudba', 'divadlo', 'film'].includes(e.category)).length > 0 && (
+                    <div className="p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                      <h3 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                        ⭐ Kultura na Vysočině v {format(new Date(), 'LLLL', { locale: cs })}
+                      </h3>
+                      <p className="text-xs text-gray-600 mb-2">
+                        Kino, divadlo, koncerty a výstavy
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs w-full"
+                        onClick={() => {
+                          setSelectedCategories(['hudba', 'divadlo', 'film', 'kultura']);
+                          document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                      >
+                        Zobrazit kulturní akce
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Nadcházející akce - VŽDY viditelné */}
-          <Card className="mt-4">
+          <Card className="mt-4" id="events-list">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base md:text-lg">Nadcházející akce</CardTitle>
                 <CardDescription className="text-xs md:text-sm">
