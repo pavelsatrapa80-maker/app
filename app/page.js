@@ -855,143 +855,106 @@ export default function HomePage() {
           </div>
 
           {/* Tipy na akce - Kompaktní, mobile-first */}
-          {allUpcomingEvents.length > 0 && (
-            <div className="mt-3">
-              <h3 className="text-sm font-medium text-gray-700 mb-2 px-1">💡 Tipy na akce</h3>
-              <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
-                {/* Akce pro děti */}
-                {allUpcomingEvents.filter(e => e.category === 'pro-deti').length > 0 && (
+          <div className="mt-3">
+            <h3 className="text-sm font-medium text-gray-700 mb-2 px-1">💡 Tipy na akce</h3>
+            <div className="flex gap-2 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-hide">
+              
+              {/* Zítra */}
+              <button
+                onClick={() => {
+                  const tomorrow = new Date();
+                  tomorrow.setDate(tomorrow.getDate() + 1);
+                  setSelectedDate(tomorrow);
+                  setSelectedCategories([]);
+                  setSelectedCities([]);
+                  setTimeout(() => {
+                    document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 100);
+                }}
+                className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
+              >
+                <div className="text-lg mb-1">📅</div>
+                <div className="text-xs font-medium mb-1">Zítra</div>
+                <div className="text-xs text-blue-600">Zobrazit →</div>
+              </button>
+
+              {/* Víkendové akce */}
+              {(() => {
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const dayOfWeek = today.getDay();
+                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                
+                return (
                   <button
                     onClick={() => {
-                      // Nastavit filtr ale NEMĚNIT sekci tipů
-                      setSelectedCategories(['pro-deti']);
+                      setSelectedCategories([]);
                       setSelectedCities([]);
-                      // Scroll k seznamu akcí
                       setTimeout(() => {
                         document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }, 100);
                     }}
                     className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
                   >
-                    <div className="text-lg mb-1">👶</div>
-                    <div className="text-xs font-medium mb-1">Kam s dětmi</div>
-                    <div className="text-xs text-gray-500">
-                      {allUpcomingEvents.filter(e => e.category === 'pro-deti').length} akcí
+                    <div className="text-lg mb-1">🎉</div>
+                    <div className="text-xs font-medium mb-1">
+                      {isWeekend ? 'Tento víkend' : 'Příští víkend'}
                     </div>
+                    <div className="text-xs text-blue-600">Zobrazit →</div>
                   </button>
-                )}
+                );
+              })()}
 
-                {/* Víkendové akce */}
-                {(() => {
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
-                  const dayOfWeek = today.getDay(); // 0=neděle, 6=sobota
-                  
-                  // Pokud je sobota nebo neděle, zobrazit jen TENTO víkend (od dnes do konce víkendu)
-                  // Pokud je všední den, zobrazit PŘÍŠTÍ víkend
-                  const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-                  
-                  // Najít hranice víkendu
-                  let weekendStart, weekendEnd;
-                  
-                  if (isWeekend) {
-                    // TENTO víkend - od DNES do konce víkendu
-                    if (dayOfWeek === 6) {
-                      // Je sobota → zobrazit sobotu + neděli
-                      weekendStart = new Date(today);
-                      weekendEnd = new Date(today);
-                      weekendEnd.setDate(weekendEnd.getDate() + 1);
-                      weekendEnd.setHours(23, 59, 59, 999);
-                    } else {
-                      // Je neděle → zobrazit jen neděli (sobota už byla)
-                      weekendStart = new Date(today);
-                      weekendEnd = new Date(today);
-                      weekendEnd.setHours(23, 59, 59, 999);
-                    }
-                  } else {
-                    // PŘÍŠTÍ víkend (sobota + neděle)
-                    const daysUntilSaturday = (6 - dayOfWeek + 7) % 7 || 7;
-                    weekendStart = new Date(today);
-                    weekendStart.setDate(weekendStart.getDate() + daysUntilSaturday);
-                    weekendEnd = new Date(weekendStart);
-                    weekendEnd.setDate(weekendEnd.getDate() + 1);
-                    weekendEnd.setHours(23, 59, 59, 999);
-                  }
-                  
-                  const weekendEvents = allUpcomingEvents.filter(e => {
-                    const eventDate = new Date(e.startAt);
-                    return eventDate >= weekendStart && eventDate <= weekendEnd;
-                  });
-                  
-                  return weekendEvents.length > 0 && (
-                    <button
-                      onClick={() => {
-                        // Pro víkend: nastavit datum rozsah
-                        setSelectedCategories([]);
-                        setSelectedCities([]);
-                        // TODO: Implementovat datum range filtr
-                        // Pro teď: scroll k seznamu
-                        setTimeout(() => {
-                          document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                        }, 100);
-                      }}
-                      className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
-                    >
-                      <div className="text-lg mb-1">🎉</div>
-                      <div className="text-xs font-medium mb-1">
-                        {isWeekend ? 'Tento víkend' : 'Příští víkend'}
-                      </div>
-                      <div className="text-xs text-gray-500">{weekendEvents.length} akcí</div>
-                    </button>
-                  );
-                })()}
+              {/* Akce pro děti */}
+              <button
+                onClick={() => {
+                  setSelectedCategories(['pro-deti']);
+                  setSelectedCities([]);
+                  setTimeout(() => {
+                    document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 100);
+                }}
+                className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
+              >
+                <div className="text-lg mb-1">👶</div>
+                <div className="text-xs font-medium mb-1">Kam s dětmi</div>
+                <div className="text-xs text-blue-600">Zobrazit →</div>
+              </button>
 
-                {/* Kultura */}
-                {allUpcomingEvents.filter(e => ['divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
-                  <button
-                    onClick={() => {
-                      // Nastavit filtr na kulturní kategorie (bez hudby)
-                      setSelectedCategories(['divadlo', 'film', 'kultura']);
-                      setSelectedCities([]);
-                      // Scroll k seznamu
-                      setTimeout(() => {
-                        document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }, 100);
-                    }}
-                    className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
-                  >
-                    <div className="text-lg mb-1">⭐</div>
-                    <div className="text-xs font-medium mb-1">Kultura</div>
-                    <div className="text-xs text-gray-500">
-                      {allUpcomingEvents.filter(e => ['divadlo', 'film', 'kultura'].includes(e.category)).length} akcí
-                    </div>
-                  </button>
-                )}
+              {/* Kultura */}
+              <button
+                onClick={() => {
+                  setSelectedCategories(['divadlo', 'film', 'kultura']);
+                  setSelectedCities([]);
+                  setTimeout(() => {
+                    document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 100);
+                }}
+                className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
+              >
+                <div className="text-lg mb-1">⭐</div>
+                <div className="text-xs font-medium mb-1">Kultura</div>
+                <div className="text-xs text-blue-600">Zobrazit →</div>
+              </button>
 
-                {/* Koncerty */}
-                {allUpcomingEvents.filter(e => e.category === 'hudba').length > 0 && (
-                  <button
-                    onClick={() => {
-                      // Nastavit filtr na hudbu/koncerty
-                      setSelectedCategories(['hudba']);
-                      setSelectedCities([]);
-                      // Scroll k seznamu
-                      setTimeout(() => {
-                        document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }, 100);
-                    }}
-                    className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
-                  >
-                    <div className="text-lg mb-1">🎵</div>
-                    <div className="text-xs font-medium mb-1">Koncerty</div>
-                    <div className="text-xs text-gray-500">
-                      {allUpcomingEvents.filter(e => e.category === 'hudba').length} akcí
-                    </div>
-                  </button>
-                )}
-              </div>
+              {/* Koncerty */}
+              <button
+                onClick={() => {
+                  setSelectedCategories(['hudba']);
+                  setSelectedCities([]);
+                  setTimeout(() => {
+                    document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 100);
+                }}
+                className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
+              >
+                <div className="text-lg mb-1">🎵</div>
+                <div className="text-xs font-medium mb-1">Koncerty</div>
+                <div className="text-xs text-blue-600">Zobrazit →</div>
+              </button>
+
             </div>
-          )}
+          </div>
 
           {/* Nadcházející akce - VŽDY viditelné */}
           <Card className="mt-4" id="events-list">
