@@ -30,6 +30,92 @@ export default function EventDetailPage() {
   const [error, setError] = useState(null);
   const [showShareMenu, setShowShareMenu] = useState(false);
 
+  // HYBRID JSON-LD generátor - teaser přístup (omezené info pro Anti Zero-Click)
+  const generateJsonLdSchema = (eventData) => {
+    // Odstranit existující JSON-LD pokud existuje
+    const existingScript = document.querySelector('script[type="application/ld+json"]');
+    if (existingScript) {
+      existingScript.remove();
+    }
+    
+    // Formátovat datum do ISO 8601 s českým časovým pásmem
+    const startDate = new Date(eventData.startAt);
+    const endDate = eventData.endAt ? new Date(eventData.endAt) : null;
+    
+    // Určit časové pásmo (+01:00 zimní čas, +02:00 letní čas)
+    const getTimezoneOffset = (date) => {
+      const month = date.getMonth();
+      // Duben-Září = letní čas (+02:00), Říjen-Březen = zimní čas (+01:00)
+      return (month >= 3 && month <= 8) ? '+02:00' : '+01:00';
+    };
+    
+    const formatDateISO = (date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      const offset = getTimezoneOffset(date);
+      
+      return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${offset}`;
+    };
+    
+    // Určit kategorii akce pro auto-cenu
+    const isFreeEvent = eventData.category === 'pro-deti' || 
+                        eventData.title.toLowerCase().includes('charitativní') ||
+                        eventData.title.toLowerCase().includes('dětský');
+    
+    // TEASER description - NE plný obsah! Láká k prokliku
+    const teaserDescription = `Zúčastněte se akce ${eventData.title} v městě ${eventData.city}. ` +
+      `${eventData.venueName ? `Místo konání: ${eventData.venueName}. ` : ''}` +
+      `Kompletní program, harmonogram a detaily akce najdete na Akce Vysočina.`;
+    
+    // Určit obrázek - použít event image nebo placeholder
+    const imageUrl = eventData.imageUrl || 'https://akcevysocina.cz/og-image.png';
+    
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      "name": eventData.title,
+      "startDate": formatDateISO(startDate),
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "eventStatus": "https://schema.org/EventScheduled",
+      "location": {
+        "@type": "Place",
+        "name": eventData.venueName || eventData.city,
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": eventData.city,
+          "addressRegion": "Vysočina",
+          "addressCountry": "CZ"
+        }
+      },
+      "image": [imageUrl],
+      "description": teaserDescription,
+      "offers": {
+        "@type": "Offer",
+        "url": typeof window !== 'undefined' ? window.location.href : `https://akcevysocina.cz/akce/${eventData.slug}`,
+        "price": isFreeEvent ? "0" : "N/A",
+        "priceCurrency": "CZK",
+        "availability": "https://schema.org/InStock"
+      }
+    };
+    
+    // Přidat endDate pouze pokud existuje a je validní
+    if (endDate && endDate.getTime() !== startDate.getTime()) {
+      schema.endDate = formatDateISO(endDate);
+    }
+    
+    // Vytvořit a vložit script tag
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.text = JSON.stringify(schema, null, 2);
+    document.head.appendChild(script);
+    
+    console.log('✅ JSON-LD Schema vygenerováno (HYBRID režim - teaser)', schema);
+  };
+
   useEffect(() => {
     const fetchEvent = async () => {
       try {
@@ -80,6 +166,12 @@ export default function EventDetailPage() {
           setOgTag('og:url', typeof window !== 'undefined' ? window.location.href : '');
           if (data.imageUrl) {
             setOgTag('og:image', data.imageUrl);
+          }
+          
+          // HYBRID JSON-LD: Implementováno zatím jen pro konkrétní akci jako test
+          // Aktivní pouze pro akci "DĚTSKÝ SPORTOVNÍ DEN S NF FOTBAL POMÁHÁ"
+          if (data.title && data.title.toUpperCase().includes('DĚTSKÝ SPORTOVNÍ DEN')) {
+            generateJsonLdSchema(data);
           }
         }
       } catch (err) {
@@ -425,39 +517,8 @@ export default function EventDetailPage() {
             </CardContent>
           </Card>
 
-          {/* JSON-LD Structured Data */}
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify({
-                '@context': 'https://schema.org',
-                '@type': 'Event',
-                name: event.title,
-                startDate: event.startAt,
-                endDate: event.endAt,
-                location: event.venueName ? {
-                  '@type': 'Place',
-                  name: event.venueName,
-                  address: event.address,
-                } : undefined,
-                description: event.description,
-                image: event.imageUrl,
-                url: `${typeof window !== 'undefined' ? window.location.origin : process.env.NEXT_PUBLIC_BASE_URL || ''}/akce/${event.slug}`,
-                offers: event.price !== null ? {
-                  '@type': 'Offer',
-                  price: event.price,
-                  priceCurrency: event.currency,
-                } : undefined,
-                organizer: event.organizerName ? {
-                  '@type': 'Organization',
-                  name: event.organizerName,
-                  email: event.organizerEmail,
-                  telephone: event.organizerPhone,
-                  url: event.organizerWeb,
-                } : undefined,
-              }),
-            }}
-          />
+          {/* JSON-LD Structured Data - Hybrid přístup: generováno dynamicky v useEffect */}
+          {/* Pro specifické akce (testovací režim) - viz generateJsonLdSchema() */}
         </div>
       </div>
 
