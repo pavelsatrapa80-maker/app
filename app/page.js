@@ -947,11 +947,11 @@ export default function HomePage() {
                 })()}
 
                 {/* Kultura */}
-                {allUpcomingEvents.filter(e => ['hudba', 'divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
+                {allUpcomingEvents.filter(e => ['divadlo', 'film', 'kultura'].includes(e.category)).length > 0 && (
                   <button
                     onClick={() => {
-                      // Nastavit filtr na kulturní kategorie
-                      setSelectedCategories(['hudba', 'divadlo', 'film', 'kultura']);
+                      // Nastavit filtr na kulturní kategorie (bez hudby)
+                      setSelectedCategories(['divadlo', 'film', 'kultura']);
                       setSelectedCities([]);
                       // Scroll k seznamu
                       setTimeout(() => {
@@ -962,7 +962,31 @@ export default function HomePage() {
                   >
                     <div className="text-lg mb-1">⭐</div>
                     <div className="text-xs font-medium mb-1">Kultura</div>
-                    <div className="text-xs text-gray-500">Kino, divadlo, koncerty</div>
+                    <div className="text-xs text-gray-500">
+                      {allUpcomingEvents.filter(e => ['divadlo', 'film', 'kultura'].includes(e.category)).length} akcí
+                    </div>
+                  </button>
+                )}
+
+                {/* Koncerty */}
+                {allUpcomingEvents.filter(e => e.category === 'hudba').length > 0 && (
+                  <button
+                    onClick={() => {
+                      // Nastavit filtr na hudbu/koncerty
+                      setSelectedCategories(['hudba']);
+                      setSelectedCities([]);
+                      // Scroll k seznamu
+                      setTimeout(() => {
+                        document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }, 100);
+                    }}
+                    className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
+                  >
+                    <div className="text-lg mb-1">🎵</div>
+                    <div className="text-xs font-medium mb-1">Koncerty</div>
+                    <div className="text-xs text-gray-500">
+                      {allUpcomingEvents.filter(e => e.category === 'hudba').length} akcí
+                    </div>
                   </button>
                 )}
               </div>
