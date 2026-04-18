@@ -921,22 +921,6 @@ export default function HomePage() {
                 <div className="text-xs text-blue-600">Zobrazit →</div>
               </button>
 
-              {/* Kultura */}
-              <button
-                onClick={() => {
-                  setSelectedCategories(['divadlo', 'film', 'kultura']);
-                  setSelectedCities([]);
-                  setTimeout(() => {
-                    document.querySelector('#events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }, 100);
-                }}
-                className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-40 text-left hover:shadow-md transition-shadow active:scale-95"
-              >
-                <div className="text-lg mb-1">⭐</div>
-                <div className="text-xs font-medium mb-1">Kultura</div>
-                <div className="text-xs text-blue-600">Zobrazit →</div>
-              </button>
-
               {/* Koncerty */}
               <button
                 onClick={() => {
