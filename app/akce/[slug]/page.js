@@ -205,12 +205,11 @@ export default function EventDetailPage() {
           }
           
           // HYBRID JSON-LD: Implementováno pro testovací akce
-          // Aktivní pro: "DĚTSKÝ SPORTOVNÍ DEN" a "U13 Liga žákyň"
+          // Aktivní pro: "DĚTSKÝ SPORTOVNÍ DEN" a "U13 LIGA"
           const titleUpper = data.title.toUpperCase();
           if (
             titleUpper.includes('DĚTSKÝ SPORTOVNÍ DEN') ||
-            titleUpper.includes('U13 LIGA') ||
-            titleUpper.includes('ŽÁKYŇ')
+            titleUpper.includes('U13 LIGA')
           ) {
             generateJsonLdSchema(data);
           }
