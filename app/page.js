@@ -7,6 +7,7 @@ import { trackPageView, trackSearch, trackFilterUse } from '@/lib/utils/analytic
 import { EventCardSkeleton } from '@/components/Skeletons';
 import FeedbackModal from '@/components/FeedbackModal';
 import { Calendar, Search, MapPin, Clock, Euro, ExternalLink, Filter, Flag, MessageSquare, SlidersHorizontal, Check } from 'lucide-react';
+import { CalendarIcon3D } from '@/components/CalendarIcon3D';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -873,7 +874,9 @@ export default function HomePage() {
                 }}
                 className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-[38%] min-w-[130px] text-left hover:shadow-md transition-shadow active:scale-95"
               >
-                <div className="text-lg mb-1">📅</div>
+                <div className="mb-1 flex items-center justify-start">
+                  <CalendarIcon3D className="w-10 h-10" />
+                </div>
                 <div className="text-xs font-medium mb-1">Zítra</div>
                 <div className="text-xs text-blue-600">Zobrazit →</div>
               </button>
