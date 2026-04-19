@@ -873,9 +873,7 @@ export default function HomePage() {
                 }}
                 className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-[38%] min-w-[130px] text-left hover:shadow-md transition-shadow active:scale-95"
               >
-                <div className="text-lg mb-1 flex items-center justify-start">
-                  <Calendar className="h-5 w-5 text-blue-600" />
-                </div>
+                <div className="text-lg mb-1">📅</div>
                 <div className="text-xs font-medium mb-1">Zítra</div>
                 <div className="text-xs text-blue-600">Zobrazit →</div>
               </button>
