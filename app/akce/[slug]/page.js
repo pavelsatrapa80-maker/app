@@ -107,6 +107,42 @@ export default function EventDetailPage() {
       schema.endDate = formatDateISO(endDate);
     }
     
+    // Přidat organizer pokud je dostupný
+    if (eventData.organizerName) {
+      schema.organizer = {
+        "@type": "Organization",
+        "name": eventData.organizerName
+      };
+      // Přidat volitelné organizer fieldy
+      if (eventData.organizerWeb) {
+        schema.organizer.url = eventData.organizerWeb;
+      }
+      if (eventData.organizerEmail) {
+        schema.organizer.email = eventData.organizerEmail;
+      }
+      if (eventData.organizerPhone) {
+        schema.organizer.telephone = eventData.organizerPhone;
+      }
+    }
+    
+    // Přidat PSČ do adresy pokud je dostupné (odhadnout podle města)
+    const postalCodes = {
+      'Havlíčkův Brod': '580 01',
+      'Jihlava': '586 01',
+      'Třebíč': '674 01',
+      'Žďár nad Sázavou': '591 01',
+      'Pelhřimov': '393 01',
+      'Chotěboř': '583 01',
+      'Humpolec': '396 01',
+      'Světlá nad Sázavou': '582 91',
+      'Pacov': '395 01',
+      'Telč': '588 56'
+    };
+    
+    if (postalCodes[eventData.city]) {
+      schema.location.address.postalCode = postalCodes[eventData.city];
+    }
+    
     // Vytvořit a vložit script tag
     const script = document.createElement('script');
     script.type = 'application/ld+json';
@@ -168,9 +204,14 @@ export default function EventDetailPage() {
             setOgTag('og:image', data.imageUrl);
           }
           
-          // HYBRID JSON-LD: Implementováno zatím jen pro konkrétní akci jako test
-          // Aktivní pouze pro akci "DĚTSKÝ SPORTOVNÍ DEN S NF FOTBAL POMÁHÁ"
-          if (data.title && data.title.toUpperCase().includes('DĚTSKÝ SPORTOVNÍ DEN')) {
+          // HYBRID JSON-LD: Implementováno pro testovací akce
+          // Aktivní pro: "DĚTSKÝ SPORTOVNÍ DEN" a "U13 Liga žákyň"
+          const titleUpper = data.title.toUpperCase();
+          if (
+            titleUpper.includes('DĚTSKÝ SPORTOVNÍ DEN') ||
+            titleUpper.includes('U13 LIGA') ||
+            titleUpper.includes('ŽÁKYŇ')
+          ) {
             generateJsonLdSchema(data);
           }
         }
