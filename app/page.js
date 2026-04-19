@@ -875,7 +875,7 @@ export default function HomePage() {
                 className="flex-shrink-0 snap-start bg-white border rounded-lg p-3 w-[38%] min-w-[130px] text-left hover:shadow-md transition-shadow active:scale-95"
               >
                 <div className="mb-1 flex items-center justify-start">
-                  <CalendarIcon3D className="w-10 h-10" />
+                  <CalendarIcon3D className="w-6 h-6" />
                 </div>
                 <div className="text-xs font-medium mb-1">Zítra</div>
                 <div className="text-xs text-blue-600">Zobrazit →</div>
