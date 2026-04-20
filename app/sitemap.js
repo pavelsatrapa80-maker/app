@@ -1,5 +1,5 @@
 export default async function sitemap() {
-  const baseUrl = 'https://akcevysocina.cz';
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://akcevysocina.cz';
   
   // Fetch cities from API
   let cities = [];

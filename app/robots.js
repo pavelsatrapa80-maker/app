@@ -17,6 +17,6 @@ export default function robots() {
         disallow: ['/api/admin/', '/api/track'],
       },
     ],
-    sitemap: 'https://akcevysocina.cz/sitemap.xml',
+    sitemap: `${process.env.NEXT_PUBLIC_BASE_URL || 'https://akcevysocina.cz'}/sitemap.xml`,
   };
 }
